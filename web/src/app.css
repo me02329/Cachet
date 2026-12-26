@@ -1,0 +1,289 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+
+@theme inline {
+	--font-sans: 'IBM Plex Sans Variable', 'Segoe UI', sans-serif;
+	--font-mono: 'IBM Plex Mono', Consolas, monospace;
+	--color-page: var(--page);
+	--color-sunken: var(--sunken);
+	--color-ink: var(--ink);
+	--color-muted: var(--muted);
+	--color-line: var(--line);
+	--color-field: var(--field);
+	--color-link: var(--link);
+	--color-raised: var(--raised);
+	--color-stripe: var(--stripe);
+	--color-name: var(--name);
+	--color-heading: var(--heading);
+	--color-accent: var(--accent);
+	--color-accent-soft: var(--accent-soft);
+	--color-crit: var(--crit);
+	--color-crit-ink: var(--crit-ink);
+	--color-high: var(--high);
+	--color-high-ink: var(--high-ink);
+	--color-mid: var(--mid);
+	--color-mid-ink: var(--mid-ink);
+	--color-low: var(--low);
+	--color-low-ink: var(--low-ink);
+	--color-info: var(--info);
+	--color-info-ink: var(--info-ink);
+	--color-good: var(--good);
+	--color-good-ink: var(--good-ink);
+}
+
+/* Les quatre thèmes d'Ariane, valeurs reprises telles quelles. `--high`, `--name` (noms de champs) et `--stripe` sont propres à Cachet. */
+:root,
+[data-theme='clair'] {
+	color-scheme: light;
+	--page: #f2f5f9;
+	--raised: #fbfcfe;
+	--sunken: #e6ebf1;
+	--ink: #171b24;
+	--heading: #1d5a99;
+	--muted: #535967;
+	--line: #c9d1dc;
+	--field: #7d8796;
+	--link: #2b5c84;
+	--accent: #a6402b;
+	--accent-hover: #863221;
+	--accent-contrast: #fdf8f6;
+	--accent-soft: #f6e2da;
+	--crit: #f6e2e0;
+	--crit-ink: #9b2f2f;
+	--high: #f8e6cd;
+	--high-ink: #6b3f00;
+	--mid: #f6ecd5;
+	--mid-ink: #7a5000;
+	--low: #e3ecf3;
+	--low-ink: #2b5c84;
+	--info: #e6ebf1;
+	--info-ink: #535967;
+	--good: #e1eee2;
+	--good-ink: #2f6a3e;
+	--name: #17406f;
+	--stripe: #e9eff5;
+}
+[data-theme='sombre'] {
+	color-scheme: dark;
+	--page: #10141d;
+	--raised: #171c28;
+	--sunken: #0c0f16;
+	--ink: #c5cad4;
+	--heading: #6aa8f0;
+	--muted: #a3abba;
+	--line: #262d3b;
+	--field: #525a6b;
+	--link: #8ebde3;
+	--accent: #f2906f;
+	--accent-hover: #f7ab92;
+	--accent-contrast: #1d0c07;
+	--accent-soft: #3a221c;
+	--crit: #331c21;
+	--crit-ink: #f1a3a3;
+	--high: #36260f;
+	--high-ink: #ffcf8f;
+	--mid: #2d2515;
+	--mid-ink: #e2bb69;
+	--low: #172433;
+	--low-ink: #8ebde3;
+	--info: #0c0f16;
+	--info-ink: #a3abba;
+	--good: #16271e;
+	--good-ink: #8fca9c;
+	--name: #9cc2ee;
+	--stripe: #202738;
+}
+[data-theme='sepia'] {
+	color-scheme: light;
+	--page: #f2efe6;
+	--raised: #fbfaf5;
+	--sunken: #e8e3d6;
+	--ink: #17150f;
+	--heading: #1d5a99;
+	--muted: #645e50;
+	--line: #d9d1bd;
+	--field: #8f8673;
+	--link: #3a5a76;
+	--accent: #9a3517;
+	--accent-hover: #7a2810;
+	--accent-contrast: #fbfaf5;
+	--accent-soft: #efd8c4;
+	--crit: #f0d9c8;
+	--crit-ink: #973626;
+	--high: #f3dfba;
+	--high-ink: #6a3a00;
+	--mid: #f1dfba;
+	--mid-ink: #7f4b00;
+	--low: #e2e7ea;
+	--low-ink: #3a5a76;
+	--info: #e8e3d6;
+	--info-ink: #645e50;
+	--good: #e3e4cc;
+	--good-ink: #4a6636;
+	--name: #17406f;
+	--stripe: #eae5d8;
+}
+[data-theme='contraste'] {
+	color-scheme: dark;
+	--page: #000000;
+	--raised: #0d0d0d;
+	--sunken: #000000;
+	--ink: #ffffff;
+	--heading: #ffffff;
+	--muted: #e0e0e0;
+	--line: #bfbfbf;
+	--field: #ffffff;
+	--link: #7fd4ff;
+	--accent: #ffd60a;
+	--accent-hover: #ffe55c;
+	--accent-contrast: #000000;
+	--accent-soft: #2b2500;
+	--crit: #2a0000;
+	--crit-ink: #ff9a9a;
+	--high: #3a2a00;
+	--high-ink: #ffd60a;
+	--mid: #262000;
+	--mid-ink: #ffd60a;
+	--low: #001a26;
+	--low-ink: #7fd4ff;
+	--info: #000000;
+	--info-ink: #e0e0e0;
+	--good: #00210a;
+	--good-ink: #7dff9a;
+	--name: #7fd4ff;
+	--stripe: #1c1c1c;
+}
+
+@layer base {
+	body {
+		background: var(--page);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		font-size: 1rem;
+		line-height: 1.55;
+	}
+	button,
+	select,
+	summary {
+		cursor: pointer;
+	}
+	button:disabled {
+		cursor: not-allowed;
+		opacity: 0.55;
+	}
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+	h1,
+	h2 {
+		color: var(--heading);
+		text-wrap: balance;
+	}
+	:root {
+		scrollbar-color: var(--field) var(--sunken);
+	}
+	/* Élément relié à son en-tête par le fil (Linked.svelte). */
+	[data-on] {
+		background: var(--accent-soft);
+	}
+	[data-on] circle {
+		stroke: var(--accent);
+	}
+	svg text {
+		fill: var(--ink);
+	}
+	svg .soft {
+		fill: var(--muted);
+	}
+	th {
+		text-align: left;
+		font-weight: 600;
+	}
+}
+
+@utility btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-height: 2.25rem;
+	border: 1px solid var(--field);
+	border-radius: 0.3rem;
+	background: var(--raised);
+	padding: 0.25rem 0.8rem;
+	font-size: 0.92rem;
+	font-weight: 500;
+	&:hover:not(:disabled) {
+		background: var(--sunken);
+	}
+}
+@utility btn-main {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--accent-contrast);
+	&:hover:not(:disabled) {
+		background: var(--accent-hover);
+	}
+}
+@utility quiet {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 2.25rem;
+	color: var(--muted);
+	font-size: 0.92rem;
+	&:hover {
+		color: var(--ink);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+}
+@utility link {
+	color: var(--link);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	text-decoration-thickness: 1px;
+}
+@utility input {
+	width: 100%;
+	min-height: 2.25rem;
+	border: 1px solid var(--field);
+	border-radius: 0.3rem;
+	background: var(--raised);
+	padding: 0.35rem 0.65rem;
+	font-size: 0.95rem;
+}
+@utility code {
+	font-family: var(--font-mono);
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+}
+@utility title {
+	margin-bottom: 0.6rem;
+	font-size: 1.15rem;
+	font-weight: 650;
+}
+@utility grid-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.95rem;
+	& th,
+	& td {
+		border-bottom: 1px solid var(--line);
+		padding: 0.55rem 1.25rem 0.55rem 0;
+		vertical-align: top;
+	}
+	& thead th {
+		color: var(--muted);
+		font-size: 0.85rem;
+		font-weight: 500;
+	}
+}
+
+@media print {
+	.no-print {
+		display: none !important;
+	}
+}

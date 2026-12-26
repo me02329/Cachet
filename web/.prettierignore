@@ -1,0 +1,6 @@
+.svelte-kit
+build
+coverage
+test-results
+playwright-report
+package-lock.json

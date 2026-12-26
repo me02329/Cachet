@@ -1,0 +1,8 @@
+node_modules/
+/web/.svelte-kit/
+/web/build/
+/web/coverage/
+/web/test-results/
+/web/playwright-report/
+/app/target/
+/dist/
