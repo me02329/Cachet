@@ -17,6 +17,13 @@ const announcerHashes = [announcer, `${announcer};`].map(
 	(s) => `sha256-${createHash('sha256').update(s).digest('base64')}` as const
 );
 
+// Le script de thème de app.html n'est pas connu de SvelteKit : on l'autorise par son empreinte.
+const themeScript = /<script>([\s\S]*?)<\/script>/.exec(
+	readFileSync(new URL('./src/app.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+)?.[1];
+if (!themeScript) throw new Error('Script de thème introuvable dans app.html : revoir la CSP.');
+const themeHash = `sha256-${createHash('sha256').update(themeScript).digest('base64')}` as const;
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
@@ -25,28 +32,28 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter({ strict: true }),
+			adapter: adapter(),
+			// Un seul fichier HTML, ouvert sans serveur : tout est intégré, les pages passent par le #.
+			output: { bundleStrategy: 'inline' },
+			router: { type: 'hash' },
 			// Les en-têtes collés sont privés et hostiles : aucune origine externe n'est joignable.
 			csp: {
 				mode: 'hash',
 				directives: {
 					'default-src': ['none'],
-					'script-src': ['self'],
-					'style-src': ['self'],
+					'script-src': [themeHash],
+					'style-src': [],
 					'style-src-attr': ['unsafe-hashes', ...announcerHashes],
-					'img-src': ['self'],
-					'font-src': ['self'],
-					'connect-src': ['self'],
-					'worker-src': ['self'],
-					'manifest-src': ['self'],
+					'img-src': ['data:'],
+					'font-src': ['data:'],
+					'connect-src': ['none'],
 					'base-uri': ['none'],
 					'form-action': ['none']
 				}
 			}
 		})
 	],
-	build: { assetsInlineLimit: 0 },
-	server: { proxy: { '/api': 'http://127.0.0.1:47821' } },
+	build: { assetsInlineLimit: Infinity },
 	test: {
 		include: ['src/**/*.test.ts'],
 		environment: 'node',

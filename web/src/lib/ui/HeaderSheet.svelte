@@ -201,7 +201,7 @@
 											{authorLabel(entry.by)}
 										</span>{/if}
 									{#if entry.ref}<span>{entry.ref}</span>{/if}
-									{#if entry.id}<a class="link" href="/glossary#{entry.id}">
+									{#if entry.id}<a class="link" href="#/glossary#{entry.id}">
 											{L('Glossary', 'Lexique')}
 										</a>{/if}
 									<Copy text={h.raw} label={L('Copy this field', 'Copier ce champ')} />

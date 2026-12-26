@@ -1,0 +1,41 @@
+Return-Path: <compta@fournisseur-beta.example>
+Received: from mx-in-02.contoso-demo.example (mx-in-02.contoso-demo.example [192.0.2.25])
+	by mbx-01.contoso-demo.example with ESMTPS id 9F1E2D3C4B
+	for <comptabilite@contoso-demo.example>; Mon, 19 Oct 2026 13:30:22 +0000
+Authentication-Results: mx-in-02.contoso-demo.example;
+	spf=pass (domain of fournisseur-beta.example designates 198.51.100.140 as permitted sender) smtp.mailfrom=compta@fournisseur-beta.example;
+	dkim=pass header.d=fournisseur-beta.example header.s=sel1;
+	dmarc=pass (p=reject dis=none) header.from=fournisseur-beta.example
+Received: from mail-out.fournisseur-beta.example (mail-out.fournisseur-beta.example [198.51.100.140])
+	by mx-in-02.contoso-demo.example with ESMTPS id 2A3B4C5D6E
+	for <comptabilite@contoso-demo.example>; Mon, 19 Oct 2026 13:30:20 +0000
+Received: from [192.168.1.23] (unknown [203.0.113.199])
+	by mail-out.fournisseur-beta.example with ESMTPSA id 7C8D9E;
+	Mon, 19 Oct 2026 13:30:18 +0000
+From: "Comptabilité Fournisseur Beta" <compta@fournisseur-beta.example>
+Reply-To: <compta@fournisseur-betta.example>
+To: <comptabilite@contoso-demo.example>
+In-Reply-To: <F-2026-0388.relance@contoso-demo.example>
+References: <F-2026-0388.relance@contoso-demo.example>
+Subject: RE: Facture F-2026-0388 - nouvelles coordonnées bancaires
+Date: Mon, 19 Oct 2026 15:30:15 +0200
+Message-ID: <b77e1c02.0388@fournisseur-beta.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Bonjour,
+
+Merci pour votre relance concernant la facture F-2026-0388.
+Suite à un audit interne, notre banque a changé : merci d'effectuer le
+règlement sur notre nouveau compte, dont vous trouverez le RIB
+ci-dessous. L'ancien compte sera clôturé à la fin du mois.
+
+  IBAN : FR76 0000 0000 0000 0000 0000 000 (fictif)
+
+Merci de nous confirmer la prise en compte par retour de mail.
+
+Cordialement,
+Isabelle Roux
+Comptabilité fournisseurs
+Fournisseur Beta

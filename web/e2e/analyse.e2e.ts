@@ -1,10 +1,22 @@
-import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import { copyFile, readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+const FILE = process.env.CACHET_HTML ?? '../dist/Cachet.html';
+const URL_ = pathToFileURL(FILE).href;
+/** Changer seulement le # ne recharge pas la page : on repart d'une page vide. */
+const open = async (page: Page, route = '/', file = URL_) => {
+	await page.goto('about:blank');
+	await page.goto(`${file}#${route}`);
+};
+
 /** Toute erreur de console (CSP comprise) ou requête externe fait échouer le test. */
 const problems = new WeakMap<Page, string[]>();
-test.beforeEach(async ({ page, baseURL }) => {
+test.beforeEach(async ({ page }) => {
 	const list: string[] = [];
 	problems.set(page, list);
 	page.on('console', (m) => m.type() === 'error' && list.push(m.text()));
@@ -12,8 +24,9 @@ test.beforeEach(async ({ page, baseURL }) => {
 	page.on(
 		'request',
 		(r) =>
-			!r.url().startsWith(baseURL!) &&
-			!/^(data|blob):/.test(r.url()) &&
+			!/^(data|blob|about):/.test(r.url()) &&
+			!/^file:.*\.html(#|$)/.test(r.url()) &&
+			!/^http:\/\/127\.0\.0\.1:\d+\/cachet\/(Cachet\.html)?(#|$)/.test(r.url()) &&
 			list.push(`externe : ${r.url()}`)
 	);
 });
@@ -21,7 +34,7 @@ test.afterEach(({ page }) => expect(problems.get(page)).toEqual([]));
 
 const VIEWS = ['Headers', 'Findings', 'Authentication', 'Route', 'Links and files', 'Indicators'];
 const sample = async (page: Page, name: string) => {
-	await page.goto('/');
+	await open(page);
 	await page.getByText('Try an example').click();
 	await page.getByRole('button', { name }).click();
 };
@@ -100,7 +113,7 @@ test('un constat en marge mène à son explication', async ({ page }) => {
 test('texte collé : contenu hostile affiché tel quel, saisie invalide expliquée', async ({
 	page
 }) => {
-	await page.goto('/');
+	await open(page);
 	const box = page.getByLabel('Paste the headers or the whole message');
 	await box.fill('bonjour');
 	await page.getByRole('button', { name: 'Analyse', exact: true }).click();
@@ -114,37 +127,34 @@ test('texte collé : contenu hostile affiché tel quel, saisie invalide expliqu�
 });
 
 test('fichier .eml signé : intégrité du corps vérifiée sur place', async ({ page }) => {
-	const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 	const body = 'Bonjour\r\n';
 	const bh = createHash('sha256').update(body).digest('base64');
 	const dkim = `v=1; a=rsa-sha256; c=relaxed/relaxed; d=a.example; s=k; h=from; bh=${bh}; b=`;
-	const b = sign(
-		'sha256',
-		Buffer.from(`from:ana@a.example\r\ndkim-signature:${dkim}`),
-		privateKey
-	).toString('base64');
-	const record = `v=DKIM1; p=${publicKey.export({ type: 'spki', format: 'der' }).toString('base64')}`;
-	await page.route('**/api/dns?*', (r) => {
-		const q = new URL(r.request().url()).searchParams;
-		return r.fulfill({
-			json: { records: q.get('name') === 'k._domainkey.a.example' ? [record] : [] }
-		});
-	});
-	await page.goto('/');
+	await open(page);
 	await page.getByLabel('Message file').setInputFiles({
 		name: 'm.eml',
 		mimeType: 'message/rfc822',
-		buffer: Buffer.from(`DKIM-Signature: ${dkim}${b}\r\nFrom: ana@a.example\r\n\r\n${body}`)
+		buffer: Buffer.from(`DKIM-Signature: ${dkim}AAAA\r\nFrom: ana@a.example\r\n\r\n${body}`)
 	});
 	await view(page, 'Authentication').click();
 	await expect(page.getByText('Body intact')).toBeVisible();
-	await page.getByRole('button', { name: 'Query DNS' }).click();
-	await expect(page.getByText('Valid signature')).toBeVisible();
-	await expect(page.getByText('Headers and body checked on this computer')).toBeVisible();
+});
+
+test('adresse encodée dans un lien : révélée, neutralisée', async ({ page }) => {
+	const hidden = Buffer.from('https://evil.example/login').toString('base64');
+	await open(page);
+	await page
+		.getByLabel('Paste the headers or the whole message')
+		.fill(`From: a@b.example\nContent-Type: text/plain\n\nhttps://t.example/r?u=${hidden}`);
+	await page.getByRole('button', { name: 'Analyse', exact: true }).click();
+	await view(page, 'Links and files').click();
+	await expect(page.getByText('Encoded address inside:')).toContainText(
+		'hxxps://evil[.]example/login'
+	);
 });
 
 test('page web entière collée : les en-têtes sont retrouvés', async ({ page }) => {
-	await page.goto('/');
+	await open(page);
 	await page
 		.getByLabel('Paste the headers or the whole message')
 		.fill(
@@ -156,7 +166,7 @@ test('page web entière collée : les en-têtes sont retrouvés', async ({ page 
 });
 
 test('comparer deux messages', async ({ page }) => {
-	await page.goto('/compare');
+	await open(page, '/compare');
 	await page.getByText('Try an example').first().click();
 	await page.getByRole('button', { name: 'Normal message' }).first().click();
 	await page.getByText('Try an example').click();
@@ -165,14 +175,107 @@ test('comparer deux messages', async ({ page }) => {
 });
 
 test('lexique : recherche et lien direct', async ({ page }) => {
-	await page.goto('/glossary#reply-to');
+	await open(page, '/glossary#reply-to');
 	await expect(page.locator('#reply-to')).toBeInViewport();
 	await page.getByLabel('Search the glossary').fill('homograph');
 	await expect(page.getByText('Homograph domain')).toBeVisible();
 });
 
+test('le fichier seul, déplacé ailleurs, suffit', async ({ page, context }, info) => {
+	const copy = info.outputPath('Mes outils été #1.html');
+	await copyFile(FILE, copy);
+	await context.setOffline(true);
+	await open(page, '/', pathToFileURL(copy).href);
+	const nav = page.getByRole('navigation', { name: 'Main' });
+	for (const [link, title] of [
+		['Compare', 'Compare'],
+		['Learn', ''],
+		['Glossary', 'Glossary']
+	] as const) {
+		await nav.getByRole('link', { name: link, exact: true }).click();
+		await expect(nav.getByRole('link', { name: link, exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		await expect(page.getByRole('heading', { level: 1 })).toContainText(title);
+	}
+	await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+	await expect(page.locator('main')).toBeFocused();
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Glossary');
+	await page.goBack();
+	await expect(nav.getByRole('link', { name: 'Learn' })).toHaveAttribute('aria-current', 'page');
+	// Polices et icône comprises.
+	expect(await page.evaluate(() => document.fonts.check('16px "IBM Plex Sans Variable"'))).toBe(
+		true
+	);
+});
+
+test('en ligne, la page propose son propre fichier', async ({ page }) => {
+	const html = await readFile(FILE);
+	const server = createServer((_, r) => r.setHeader('content-type', 'text/html').end(html));
+	await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+	try {
+		await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/cachet/`);
+		await page.getByRole('link', { name: 'Glossary', exact: true }).click();
+		const waiting = page.waitForEvent('download');
+		await page.getByRole('link', { name: 'Download' }).click();
+		const file = await waiting;
+		expect(file.suggestedFilename()).toBe('Cachet.html');
+		expect((await readFile(await file.path())).equals(html)).toBe(true);
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+	// Le fichier local n'a rien à télécharger.
+	await open(page);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Download' })).toHaveCount(0);
+});
+
+test('un champ mène à son entrée du lexique', async ({ page }) => {
+	await sample(page, 'Fake supplier');
+	await page.getByRole('button', { name: 'Explain Reply-To' }).click();
+	await page.locator('main').getByRole('link', { name: 'Glossary' }).click();
+	await expect(page.locator('#reply-to')).toBeInViewport();
+	await expect(page.locator('#reply-to')).toHaveClass(/bg-low/);
+	// Le message est resté ouvert.
+	await view(page, 'Findings').click();
+	await expect(page.getByText('Strong signs of spoofing', { exact: true })).toBeVisible();
+});
+
+test('aucun débordement, du téléphone au grand écran', async ({ page }) => {
+	test.setTimeout(60_000);
+	const check = async (where: string) => {
+		for (const width of [320, 390, 768, 1024, 1366, 1920]) {
+			await page.setViewportSize({ width, height: 800 });
+			// WebKit garde l'ancienne largeur le temps d'une image : seul un débordement durable compte.
+			await expect
+				.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), {
+					message: `${where}, ${width} px`,
+					timeout: 2000
+				})
+				.toBeLessThanOrEqual(0);
+		}
+	};
+	for (const path of ['/', '/compare', '/glossary', '/learn']) {
+		await open(page, path);
+		await page.getByRole('heading', { level: 1 }).waitFor();
+		await check(path);
+	}
+	// Une liste native garde un fond clair dans Safari : texte clair illisible.
+	await expect(page.getByLabel('Theme')).toHaveCSS('appearance', 'none');
+	for (const name of ['Fake supplier', 'Microsoft 365']) {
+		await sample(page, name);
+		for (const tab of VIEWS) {
+			await view(page, tab).click();
+			await check(`${name}, ${tab}`);
+		}
+	}
+});
+
 test('simulateur DMARC', async ({ page }) => {
-	await page.goto('/learn');
+	await open(page, '/learn');
 	await page.getByLabel('SPF domain').fill('autre.com');
 	await expect(page.getByText('The server is asked to reject the message.')).toBeVisible();
 });
@@ -184,18 +287,18 @@ test('en anglais, aucun texte français dans aucune vue', async ({ page }) => {
 			const attrs = [...document.querySelectorAll('[aria-label],[title],[placeholder]')].flatMap(
 				(e) => ['aria-label', 'title', 'placeholder'].map((n) => e.getAttribute(n) ?? '')
 			);
-			const text = [document.title, document.body.textContent, ...attrs].join('\n');
+			// Le code de l'application est dans la page, avec ses textes français.
+			const body = document.body.cloneNode(true) as HTMLElement;
+			body.querySelectorAll('script').forEach((s) => s.remove());
+			const text = [document.title, body.textContent, ...attrs].join('\n');
 			return text
 				.replace('Français', '')
 				.match(/.{0,30}(?:[àâçèéêëîôùû«»]|\b(?:le|les|des|une|est|dans|avec|pour)\b).{0,30}/gi);
 		});
 		expect(found, where).toBeNull();
 	};
-	// Firefox signale une erreur si l'on quitte la page pendant la première mise en cache.
-	await page.goto('/');
-	await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 	for (const path of ['/', '/compare', '/glossary', '/learn']) {
-		await page.goto(path);
+		await open(page, path);
 		await page.getByRole('heading', { level: 1 }).waitFor();
 		await french(path);
 	}
@@ -244,7 +347,7 @@ for (const theme of ['clair', 'sombre', 'sepia', 'contraste'])
 	test(`accessibilité et largeur 320 px, thème ${theme}`, async ({ page, browserName }) => {
 		test.skip(browserName !== 'chromium', 'Un seul moteur suffit pour axe.');
 		test.setTimeout(90_000);
-		await page.goto('/');
+		await open(page);
 		await page.getByLabel('Theme').selectOption(theme);
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 		await page.setViewportSize({ width: 320, height: 800 });
@@ -257,7 +360,7 @@ for (const theme of ['clair', 'sombre', 'sepia', 'contraste'])
 			).toBeLessThanOrEqual(0);
 		};
 		for (const path of ['/', '/compare', '/glossary', '/learn']) {
-			await page.goto(path);
+			await open(page, path);
 			await check(path);
 		}
 		await page.setViewportSize({ width: 1366, height: 900 });

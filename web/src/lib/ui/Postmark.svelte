@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { i18n } from '#lib/i18n.svelte.ts';
+	import { i18n, L } from '#lib/i18n.svelte.ts';
 
 	/**
 	 * Cachet à date, purement décoratif : il date le message, il ne le certifie pas.
@@ -36,7 +36,7 @@
 				<textPath href="#{id}-top" startOffset="50%">CACHET</textPath>
 			</text>
 			<text font-size="10.5" letter-spacing="1.5" text-anchor="middle">
-				<textPath href="#{id}-low" startOffset="50%">127.0.0.1</textPath>
+				<textPath href="#{id}-low" startOffset="50%">{L('OFFLINE', 'HORS LIGNE')}</textPath>
 			</text>
 			{#if lines}
 				<text x="60" y="51" font-size="13" text-anchor="middle">{lines[0]}</text>

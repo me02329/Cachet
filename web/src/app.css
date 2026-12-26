@@ -37,6 +37,7 @@
 	--color-side-ink: var(--side-ink);
 	--color-side-muted: var(--side-muted);
 	--color-side-line: var(--side-line);
+	--color-side-hover: var(--side-hover);
 	--color-side-on: var(--side-on);
 	--color-side-on-ink: var(--side-on-ink);
 }
@@ -79,9 +80,10 @@
 	--side-ink: #ffffff;
 	--side-muted: #cfc7ee;
 	--side-line: #4b3c8c;
+	--side-hover: #4b3c8c;
 	--side-on: #f5f4f7;
 	--side-on-ink: #1c1730;
-	--tint: url('/tint.svg');
+	--tint: url('./tint.svg');
 }
 [data-theme='sombre'] {
 	color-scheme: dark;
@@ -116,9 +118,10 @@
 	--side-ink: #f1eff8;
 	--side-muted: #bdb3e0;
 	--side-line: #3a2e6c;
+	--side-hover: #3a2e6c;
 	--side-on: #131119;
 	--side-on-ink: #f1eff8;
-	--tint: url('/tint.svg');
+	--tint: url('./tint.svg');
 }
 [data-theme='sepia'] {
 	color-scheme: light;
@@ -153,9 +156,10 @@
 	--side-ink: #fbfaf5;
 	--side-muted: #d8cbe0;
 	--side-line: #5b4278;
+	--side-hover: #5b4278;
 	--side-on: #f2efe6;
 	--side-on-ink: #17150f;
-	--tint: url('/tint.svg');
+	--tint: url('./tint.svg');
 }
 [data-theme='contraste'] {
 	color-scheme: dark;
@@ -190,6 +194,7 @@
 	--side-ink: #ffffff;
 	--side-muted: #e0e0e0;
 	--side-line: #bfbfbf;
+	--side-hover: #333333;
 	--side-on: #ffd60a;
 	--side-on-ink: #000000;
 	--tint: none;
@@ -332,6 +337,20 @@
 	& :focus-visible {
 		outline-color: var(--side-ink);
 		outline-offset: -2px;
+	}
+	/* Safari garde un fond clair aux listes natives : flèche et fond redessinés ici. */
+	& select {
+		appearance: none;
+		padding-inline: 0.25rem 1.25rem;
+		color: inherit;
+		background-image:
+			linear-gradient(45deg, transparent 50%, currentColor 50%),
+			linear-gradient(-45deg, transparent 50%, currentColor 50%);
+		background-size: 5px 5px;
+		background-position:
+			right 9px center,
+			right 4px center;
+		background-repeat: no-repeat;
 	}
 }
 .postmark {

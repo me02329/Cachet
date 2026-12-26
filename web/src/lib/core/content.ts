@@ -1,7 +1,9 @@
 /** Corps du message : liens et pièces jointes. Rien n'est affiché ni exécuté, seulement lu. */
 import { L } from '#lib/i18n.svelte.ts';
-import { isIp } from './domain';
+import { isIp, orgDomain } from './domain';
 import { parseMessage, type Header, type Message } from './headers';
+import { hiddenUrl } from './hidden';
+import { readPressure, type Signal } from './pressure';
 import { decodeWords } from './rfc2047';
 
 export interface Link {
@@ -13,6 +15,11 @@ export interface Link {
 	shown: string;
 	/** Partie « nom@ » placée avant le domaine. */
 	userinfo: boolean;
+	/** Autre site dont l'adresse est cachée dans celle-ci ; vide sinon. */
+	target: string;
+	targetHost: string;
+	/** Cette adresse était encodée, pas seulement passée en paramètre. */
+	encoded: boolean;
 }
 export interface Attachment {
 	name: string;
@@ -28,6 +35,8 @@ export interface Content {
 	forms: boolean;
 	/** Sites d'où des images seraient chargées à l'ouverture. */
 	remoteImages: string[];
+	/** Argent, compte, urgence, secret : au plus un passage de chaque. */
+	pressure: Signal[];
 }
 
 const EXEC =
@@ -137,6 +146,10 @@ function makeLink(href: string, text: string): Link {
 	} catch {
 		/* adresse relative ou illisible */
 	}
+	const hidden = hiddenUrl(href.slice(0, 2000));
+	const targetHost = hidden ? new URL(hidden.url).hostname : '';
+	const elsewhere =
+		!!targetHost && (orgDomain(targetHost) || targetHost) !== (orgDomain(host) || host);
 	const t = text.replace(/\s+/g, ' ').trim().slice(0, 200);
 	const said = /^(?:https?:\/\/)?((?:[\p{L}\d-]+\.)+[\p{L}]{2,24})(?:[/:?#]\S*)?$/iu.exec(t);
 	return {
@@ -144,7 +157,10 @@ function makeLink(href: string, text: string): Link {
 		host,
 		text: t,
 		shown: said && !isIp(said[1]!) ? said[1]!.toLowerCase() : '',
-		userinfo
+		userinfo,
+		target: elsewhere ? hidden!.url : '',
+		targetHost: elsewhere ? targetHost : '',
+		encoded: elsewhere && hidden!.encoded
 	};
 }
 
@@ -179,6 +195,17 @@ function scanHtml(html: string, out: Content) {
 	});
 }
 
+/** Texte d'une page, sans balises, styles ni scripts. */
+const visibleText = (html: string) =>
+	entities(
+		html
+			.slice(0, 500_000)
+			.split(/<(?=style|script)/i)
+			.map((s, i) => (i ? s.replace(/^[^]*?<\/(?:style|script)/i, '<') : s))
+			.join('')
+			.replace(/<[^>]*>/g, ' ')
+	);
+
 function splitParts(body: Uint8Array, boundary: string): Uint8Array[] {
 	const text = `\n${toBinary(body)}`;
 	const mark = `\n--${boundary}`;
@@ -200,7 +227,8 @@ function splitParts(body: Uint8Array, boundary: string): Uint8Array[] {
 
 export function readContent(message: Message): Content | null {
 	if (!message.body) return null;
-	const out: Content = { links: [], attachments: [], forms: false, remoteImages: [] };
+	const out: Content = { links: [], attachments: [], forms: false, remoteImages: [], pressure: [] };
+	let read = '';
 	let budget = MAX_PARTS;
 	const walk = (headers: Header[], body: Uint8Array, depth: number) => {
 		if (depth > 12 || budget-- <= 0) return;
@@ -245,6 +273,7 @@ export function readContent(message: Message): Content | null {
 		} catch {
 			text = new TextDecoder().decode(bytes);
 		}
+		if (read.length < 100_000) read += `${type === 'text/html' ? visibleText(text) : text}\n`;
 		if (type === 'text/html') scanHtml(text, out);
 		else
 			for (const m of text.matchAll(/https?:\/\/[^\s<>"')\]]+/gi)) {
@@ -254,5 +283,6 @@ export function readContent(message: Message): Content | null {
 			}
 	};
 	walk(message.headers, message.body, 0);
+	out.pressure = readPressure(read);
 	return out;
 }

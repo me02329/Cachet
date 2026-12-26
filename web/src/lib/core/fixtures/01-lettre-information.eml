@@ -1,0 +1,32 @@
+Return-Path: <bounce-news-55102@news.fournisseur-alpha.example>
+Received: from mx-in-01.contoso-demo.example (mx-in-01.contoso-demo.example [192.0.2.25])
+	by mbx-01.contoso-demo.example with ESMTPS id 1C9A3B7F02
+	for <s.petit@contoso-demo.example>; Mon, 19 Oct 2026 07:02:11 +0000
+Authentication-Results: mx-in-01.contoso-demo.example;
+	spf=pass (domain of news.fournisseur-alpha.example designates 198.51.100.12 as permitted sender) smtp.mailfrom=bounce-news-55102@news.fournisseur-alpha.example;
+	dkim=pass header.d=fournisseur-alpha.example header.s=news2026;
+	dmarc=pass (p=reject dis=none) header.from=fournisseur-alpha.example
+Received: from out-3.news.fournisseur-alpha.example (out-3.news.fournisseur-alpha.example [198.51.100.12])
+	by mx-in-01.contoso-demo.example with ESMTPS id 5E70B1A2C4
+	for <s.petit@contoso-demo.example>; Mon, 19 Oct 2026 07:02:09 +0000
+From: "Fournisseur Alpha" <actualites@fournisseur-alpha.example>
+To: <s.petit@contoso-demo.example>
+Subject: Nouveautés d'octobre : catalogue 2027 et salon de Lyon
+Date: Mon, 19 Oct 2026 09:02:05 +0200
+Message-ID: <news-2026-10.55102@news.fournisseur-alpha.example>
+List-Unsubscribe: <https://news.fournisseur-alpha.example/desinscription?u=55102>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Bonjour Sophie,
+
+Notre catalogue 2027 est en ligne et nous serons présents au salon de
+Lyon du 12 au 14 novembre (stand B42).
+
+  https://www.fournisseur-alpha.example/catalogue-2027
+
+Vous recevez ce message parce que vous êtes abonnée aux actualités de
+Fournisseur Alpha. Se désinscrire :
+https://news.fournisseur-alpha.example/desinscription?u=55102

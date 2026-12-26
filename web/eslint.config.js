@@ -20,7 +20,7 @@ export default defineConfig(
 			'no-undef': 'off',
 			// Les en-têtes analysés sont hostiles : jamais de HTML brut.
 			'svelte/no-at-html-tags': 'error',
-			// Toujours servi à la racine de son adresse locale : pas de chemin de base à résoudre.
+			// Un seul fichier, pages après le # : pas de chemin de base à résoudre.
 			'svelte/no-navigation-without-resolve': 'off'
 		}
 	},

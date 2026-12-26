@@ -68,6 +68,31 @@ const showHidden = (s: string) =>
 	);
 const plain = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
+interface Resemblance {
+	target: string;
+	who: string;
+	/** Même aspect, à une ou deux lettres près, ou nom repris entre tirets. */
+	kind: 'same' | 'near' | 'contains';
+}
+/** Premier domaine de `targets` que `org` imite. */
+function resembles(org: string, targets: Map<string, string>): Resemblance | null {
+	if (!org || targets.has(org)) return null;
+	const uni = toUnicode(org);
+	const label = orgLabel(uni) || uni;
+	for (const [target, who] of targets) {
+		const t = orgLabel(target);
+		if (t.length < 4 || label === t) continue;
+		if (skeleton(label) === skeleton(t)) return { target, who, kind: 'same' };
+		const d = editDistance(plain(label), t);
+		if (t.length >= 5 && (d === 1 || (d === 2 && t.length >= 9)))
+			return { target, who, kind: 'near' };
+		// Entre tirets, nom composé compris : « acme-nord-support » reprend « acme-nord ».
+		if (t.length >= 5 && `-${skeleton(label)}-`.includes(`-${skeleton(t)}-`))
+			return { target, who, kind: 'contains' };
+	}
+	return null;
+}
+
 export function runRules(a: Base, watched: string[], now: number): Finding[] {
 	const out: Finding[] = [];
 	const { message: m, auth, route } = a;
@@ -92,6 +117,15 @@ export function runRules(a: Base, watched: string[], now: number): Finding[] {
 	const from = a.from[0];
 	const fromOrg = orgDomain(a.fromDomain);
 	const toOrgs = new Set([...a.to, ...a.cc].map((x) => orgDomain(x.domain)).filter(Boolean));
+	/** Domaines à protéger d'une imitation : les siens d'abord, puis les marques connues. */
+	const own = new Map<string, string>();
+	for (const d of watched)
+		if (orgDomain(d)) own.set(orgDomain(d), L('watched domain', 'domaine surveillé'));
+	for (const d of toOrgs)
+		if (!FREEMAIL.has(d)) own.set(d, L("recipient's domain", 'domaine du destinataire'));
+	const targets = new Map(own);
+	for (const b of BRANDS)
+		for (const d of b.domains) if (!targets.has(orgDomain(d))) targets.set(orgDomain(d), b.name);
 	const alignedDkim = auth.dkim.some((d) => d.result === 'pass' && d.align !== 'none');
 	const alignedPass = auth.computed === 'pass';
 	const authH = auth.retained[0]?.header ?? auth.receivedSpf?.header;
@@ -199,45 +233,27 @@ export function runRules(a: Base, watched: string[], now: number): Finding[] {
 			);
 
 		if (fromOrg) {
-			const targets = new Map<string, string>();
-			for (const d of watched)
-				if (orgDomain(d)) targets.set(orgDomain(d), L('watched domain', 'domaine surveillé'));
-			for (const d of toOrgs)
-				if (!FREEMAIL.has(d)) targets.set(d, L("recipient's domain", 'domaine du destinataire'));
-			for (const b of BRANDS)
-				for (const d of b.domains)
-					if (!targets.has(orgDomain(d))) targets.set(orgDomain(d), b.name);
 			const uni = toUnicode(fromOrg);
-			const label = orgLabel(uni) || uni;
-			if (!targets.has(fromOrg))
-				for (const [target, who] of targets) {
-					const t = orgLabel(target);
-					if (t.length < 4 || label === t) continue;
-					const same = skeleton(label) === skeleton(t);
-					const d = editDistance(plain(label), t);
-					const near = t.length >= 5 && (d === 1 || (d === 2 && t.length >= 9));
-					const contains =
-						t.length >= 5 &&
-						plain(label).split('-').length > 1 &&
-						skeleton(label).split('-').includes(skeleton(t));
-					if (!same && !near && !contains) continue;
-					add(
-						'lookalike',
-						same ? 'critical' : near ? 'high' : 'medium',
-						'Spoofing',
-						L(`Domain resembling ${target}`, `Domaine ressemblant à ${target}`),
-						L(
-							`${uni === fromOrg ? fromOrg : `${uni} (${fromOrg})`} ${contains && !near && !same ? 'reuses the name of' : 'is easily misread as'} ${target} (${who}). SPF, DKIM and DMARC can all pass: the fraudster owns this domain.`,
-							`${uni === fromOrg ? fromOrg : `${uni} (${fromOrg})`} ${contains && !near && !same ? 'reprend le nom de' : 'se confond à la lecture avec'} ${target} (${who}). SPF, DKIM et DMARC peuvent réussir : le fraudeur possède ce domaine.`
-						),
-						L(
-							'Secondary domain genuinely owned by the same organisation, or names that just happen to be close.',
-							'Domaine secondaire réellement détenu par la même organisation, ou simple proximité de nom.'
-						),
-						ev(fromH)
-					);
-					break;
-				}
+			const like = resembles(fromOrg, targets);
+			if (like) {
+				const { target, who, kind } = like;
+				const shown = uni === fromOrg ? fromOrg : `${uni} (${fromOrg})`;
+				add(
+					'lookalike',
+					{ same: 'critical', near: 'high', contains: 'medium' }[kind] as Severity,
+					'Spoofing',
+					L(`Domain resembling ${target}`, `Domaine ressemblant à ${target}`),
+					L(
+						`${shown} ${kind === 'contains' ? 'reuses the name of' : 'is easily misread as'} ${target} (${who}). SPF, DKIM and DMARC can all pass: the fraudster owns this domain.`,
+						`${shown} ${kind === 'contains' ? 'reprend le nom de' : 'se confond à la lecture avec'} ${target} (${who}). SPF, DKIM et DMARC peuvent réussir : le fraudeur possède ce domaine.`
+					),
+					L(
+						'Secondary domain genuinely owned by the same organisation, or names that just happen to be close.',
+						'Domaine secondaire réellement détenu par la même organisation, ou simple proximité de nom.'
+					),
+					ev(fromH)
+				);
+			}
 			const mixed = mixedScripts(uni);
 			if (uni !== fromOrg)
 				add(
@@ -299,7 +315,34 @@ export function runRules(a: Base, watched: string[], now: number): Finding[] {
 	const reply = a.replyTo[0];
 	if (reply?.domain && fromOrg && orgDomain(reply.domain) !== fromOrg) {
 		const free = FREEMAIL.has(orgDomain(reply.domain)) && !FREEMAIL.has(fromOrg);
-		if (!a.isList || free)
+		const replyOrg = orgDomain(reply.domain);
+		const like = FREEMAIL.has(replyOrg)
+			? null
+			: resembles(
+					replyOrg,
+					new Map([[fromOrg, L('displayed sender', 'expéditeur affiché')], ...targets])
+				);
+		if (like && like.kind !== 'contains')
+			add(
+				'reply-lookalike',
+				'high',
+				'Spoofing',
+				L(
+					`Replies go to a domain resembling ${like.target}`,
+					`Les réponses partent vers un domaine ressemblant à ${like.target}`
+				),
+				L(
+					`A reply would go to ${reply.address}, easily misread as ${like.target} (${like.who}). Typical of a hijacked conversation: the message may come from the real mailbox, compromised, while the answers reach the fraudster.`,
+					`Une réponse irait à ${reply.address}, qui se confond à la lecture avec ${like.target} (${like.who}). Typique d'un échange détourné : le message peut venir de la vraie boîte, compromise, et les réponses arriver chez le fraudeur.`
+				),
+				L(
+					'Two genuine domains of the same organisation with close names.',
+					'Deux vrais domaines de la même organisation aux noms proches.'
+				),
+				ev(h('reply-to')),
+				ev(fromH)
+			);
+		else if (!a.isList || free)
 			add(
 				'reply-to',
 				free ? 'high' : 'low',
@@ -1230,6 +1273,68 @@ export function runRules(a: Base, watched: string[], now: number): Finding[] {
 			L('Legitimate domain with accented letters.', 'Domaine accentué légitime.'),
 			c.links.filter((l) => /(^|\.)xn--/.test(l.host))
 		);
+		// Un nom voisin est fréquent parmi de nombreux liens : pour une marque, il faut un nom long.
+		const imitates = (host: string) => {
+			const like = resembles(orgDomain(host), targets);
+			if (!like || like.kind === 'same' || own.has(like.target)) return like;
+			return like.kind === 'near' && orgLabel(like.target).length >= 7 ? like : null;
+		};
+		const fakes = c.links.flatMap((l) => {
+			const like = imitates(l.host) ?? imitates(l.targetHost);
+			return like ? [{ l, like }] : [];
+		});
+		if (fakes.length)
+			add(
+				'link-lookalike',
+				fakes.some((f) => f.like.kind === 'same') ? 'high' : 'medium',
+				'Content',
+				L(
+					`Link to a domain resembling ${fakes[0]!.like.target}`,
+					`Lien vers un domaine ressemblant à ${fakes[0]!.like.target}`
+				),
+				L(
+					`The site imitates the name of ${fakes[0]!.like.target} (${fakes[0]!.like.who}): a classic for fake sign-in pages.`,
+					`Le site imite le nom de ${fakes[0]!.like.target} (${fakes[0]!.like.who}) : un classique des fausses pages de connexion.`
+				),
+				L(
+					'Secondary site genuinely owned by the same organisation.',
+					'Site secondaire réellement détenu par la même organisation.'
+				),
+				...fakes.slice(0, 5).map((f) => link(f.l))
+			);
+		const encoded = c.links.filter((l) => l.encoded);
+		if (encoded.length)
+			add(
+				'link-hidden',
+				'info',
+				'Content',
+				L('Encoded address inside a link', 'Adresse encodée dans un lien'),
+				L(
+					'The link contains the address of another site, made unreadable by encoding.',
+					"Le lien contient l'adresse d'un autre site, rendue illisible par un encodage."
+				),
+				L('Click tracking by a sending platform.', "Suivi des clics par une plateforme d'envoi."),
+				...encoded.slice(0, 5).map((l) => ({
+					header: null,
+					text: `${l.host} → ${l.target}`.slice(0, 400)
+				}))
+			);
+		const has = (k: string) => c.pressure.some((p) => p.kind === k);
+		if ((has('money') || has('account')) && (has('urgency') || has('secrecy')))
+			add(
+				'text-pressure',
+				has('money') && has('secrecy') ? 'medium' : 'low',
+				'Content',
+				has('money')
+					? L('Payment requested under pressure', 'Demande de paiement sous pression')
+					: L('Account to confirm under pressure', 'Compte à confirmer sous pression'),
+				L(
+					'Money or access, combined with urgency or secrecy: the usual levers of fraud. Confirm through a number already known, never the one in the message.',
+					"De l'argent ou un accès, avec de l'urgence ou du secret : les ressorts habituels d'une fraude. Confirmer par un numéro déjà connu, jamais celui du message."
+				),
+				L('Genuine reminder or real deadline.', 'Vraie relance ou échéance réelle.'),
+				...c.pressure.map((p) => ({ header: null, text: p.quote }))
+			);
 		group(
 			'link-user',
 			'high',

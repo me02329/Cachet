@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { L } from '#lib/i18n.svelte.ts';
 	import { authorLabel, groupLabel, GROUPS, searchLexicon } from '#lib/core/lexicon.ts';
-	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	let query = $state('');
-	let target = $state('');
+	/** Adresse d'une entrée : #/glossary#reply-to. */
+	const target = $derived(decodeURIComponent(page.url.hash.split('#')[2] ?? ''));
 	const entries = $derived(searchLexicon(query));
 	const groups = $derived(
 		query.trim()
@@ -11,13 +12,8 @@
 			: GROUPS.map((g) => ({ g, list: entries.filter((e) => e.group === g) }))
 	);
 	const fields = (match: string[], title: string) => match.filter((m) => m !== title.toLowerCase());
-	function sync() {
-		target = decodeURIComponent(location.hash.slice(1));
-	}
-	onMount(sync);
 </script>
 
-<svelte:window onhashchange={sync} />
 <svelte:head><title>{L('Glossary · Cachet', 'Lexique · Cachet')}</title></svelte:head>
 <h1 class="mb-4 text-4xl md:text-5xl">{L('Glossary', 'Lexique')}</h1>
 <input
@@ -38,7 +34,10 @@
 		{#if !query.trim()}
 			<ul>
 				{#each GROUPS as g (g)}<li>
-						<a class="block py-1 text-muted hover:text-ink hover:underline" href="#group-{g}">
+						<a
+							class="block py-1 text-muted hover:text-ink hover:underline"
+							href="#/glossary#group-{g}"
+						>
 							{groupLabel(g)}
 						</a>
 					</li>{/each}

@@ -46,6 +46,12 @@
 					<div class="min-w-0 flex-1">
 						{#if l.text}<p class="break-words">{l.text}</p>{/if}
 						<p class="code text-muted">{defang(l.href)}</p>
+						{#if l.target}<p class="mt-1">
+								{l.encoded
+									? L('Encoded address inside:', 'Adresse encodée à l’intérieur :')
+									: L('Address inside:', 'Adresse à l’intérieur :')}
+								<span class="code break-all">{defang(l.target)}</span>
+							</p>{/if}
 					</div>
 					<Copy
 						text={defang(l.href)}

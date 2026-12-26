@@ -1,6 +1,6 @@
 declare global {
 	interface Window {
-		/** Défini par static/theme.js. */
+		/** Défini par src/app.html. */
 		applyTheme(choice: string): void;
 	}
 	namespace App {}

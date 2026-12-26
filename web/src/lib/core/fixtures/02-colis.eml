@@ -1,0 +1,30 @@
+Return-Path: <noreply@suivi-colis-express.example>
+Received: from mx-in-02.contoso-demo.example (mx-in-02.contoso-demo.example [192.0.2.25])
+	by mbx-01.contoso-demo.example with ESMTPS id 8D21F0E9A1
+	for <a.dubois@contoso-demo.example>; Mon, 19 Oct 2026 08:41:37 +0000
+Authentication-Results: mx-in-02.contoso-demo.example;
+	spf=pass (domain of suivi-colis-express.example designates 203.0.113.77 as permitted sender) smtp.mailfrom=noreply@suivi-colis-express.example;
+	dkim=none;
+	dmarc=none header.from=suivi-colis-express.example
+Received: from vps-4471.hebergeur-low-cost.example (vps-4471.hebergeur-low-cost.example [203.0.113.77])
+	by mx-in-02.contoso-demo.example with ESMTP id 33B9C1D7E5
+	for <a.dubois@contoso-demo.example>; Mon, 19 Oct 2026 08:41:35 +0000
+From: "Livraisons Express" <noreply@suivi-colis-express.example>
+To: <a.dubois@contoso-demo.example>
+Subject: Votre colis est en attente : frais de réexpédition 1,99 EUR
+Date: Mon, 19 Oct 2026 10:41:30 +0200
+Message-ID: <20261019084130.4471@vps-4471.hebergeur-low-cost.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Bonjour,
+
+Votre colis n'a pas pu être livré : adresse incomplète.
+Pour programmer une nouvelle livraison, réglez les frais de
+réexpédition (1,99 EUR) avant 24 h, faute de quoi il sera retourné
+à l'expéditeur.
+
+  https://livraison-express-reprogrammer.example/paiement?id=FR88412
+
+Livraisons Express

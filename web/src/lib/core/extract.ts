@@ -105,6 +105,19 @@ export function extractIocs(a: Analysis): Ioc[] {
 				null
 			);
 		}
+	for (const l of a.content?.links ?? [])
+		if (l.target) {
+			const where = L('Address inside a link', 'Adresse contenue dans un lien');
+			const ip = isIp(l.targetHost);
+			add('URL', l.target, where, false, null);
+			add(
+				ip ? 'IP' : 'Domain',
+				ip ? l.targetHost : orgDomain(l.targetHost) || l.targetHost,
+				where,
+				false,
+				null
+			);
+		}
 	add('Identifier', a.messageId, 'Message-ID', true, at('Message-ID'));
 	return [...out.values()];
 }

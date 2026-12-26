@@ -1,33 +1,30 @@
 <script lang="ts">
 	import { L, read, type Text } from '#lib/i18n.svelte.ts';
-	import { replaceState } from '$app/navigation';
 	import { formatDate, formatDuration } from '#lib/core/date.ts';
 	import { toJson, toMarkdown } from '#lib/core/extract.ts';
 	import { summarize } from '#lib/core/summary.ts';
-	import { openedFile } from '#lib/ui/api.ts';
 	import AuthTable from '#lib/ui/AuthTable.svelte';
+	import BodyIntegrity from '#lib/ui/BodyIntegrity.svelte';
 	import ContentView from '#lib/ui/ContentView.svelte';
 	import Copy from '#lib/ui/Copy.svelte';
 	import DelayChart from '#lib/ui/DelayChart.svelte';
-	import { decodeFile, download } from '#lib/ui/files.ts';
+	import { download } from '#lib/ui/files.ts';
 	import Findings from '#lib/ui/Findings.svelte';
 	import HeaderSheet from '#lib/ui/HeaderSheet.svelte';
 	import HopTable from '#lib/ui/HopTable.svelte';
 	import Iocs from '#lib/ui/Iocs.svelte';
 	import { SEVERITY_FILL, SEVERITY_INK } from '#lib/ui/labels.ts';
-	import LiveChecks from '#lib/ui/LiveChecks.svelte';
 	import Linked from '#lib/ui/Linked.svelte';
 	import Loader from '#lib/ui/Loader.svelte';
 	import Postmark from '#lib/ui/Postmark.svelte';
 	import RouteMap from '#lib/ui/RouteMap.svelte';
 	import { session } from '#lib/ui/session.svelte.ts';
 	import Settings from '#lib/ui/Settings.svelte';
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
 
 	const a = $derived(session.analysis);
 	let error = $state('');
-	/** Heure locale, lue dans le navigateur : la page est prérendue. */
-	let now = $state.raw<{ epoch: number; offset: number } | null>(null);
+	const now = { epoch: Date.now(), offset: -new Date().getTimezoneOffset() };
 	let heading = $state<HTMLElement>();
 	const from = $derived(a?.from[0]);
 	const severity = $derived.by(() => {
@@ -73,23 +70,6 @@
 		window.scrollTo({ top: 0 });
 		heading?.focus({ preventScroll: true });
 	}
-	onMount(async () => {
-		now = { epoch: Date.now(), offset: -new Date().getTimezoneOffset() };
-		// Fichier déposé sur l'exécutable : jeton à usage unique.
-		const token = new URLSearchParams(location.search).get('ouvrir');
-		if (!token) return;
-		const bytes = await openedFile(token);
-		await tick();
-		replaceState('/', {});
-		if (!bytes)
-			return void (error = L(
-				'The file handed over is no longer available. Open it from this page.',
-				"Le fichier transmis n'est plus disponible. L'ouvrir depuis cette page."
-			));
-		const r = decodeFile(bytes);
-		if ('error' in r) error = r.error;
-		else await open(r.input, () => L('File opened with Cachet', 'Fichier ouvert avec Cachet'));
-	});
 	const stamp = () => new Date().toISOString().slice(0, 10);
 </script>
 
@@ -110,7 +90,7 @@
 				{L('Paste email headers', "Coller les en-têtes d'un courriel")}
 			</h1>
 			<div class="hidden w-80 shrink-0 text-accent md:block">
-				{#if now}<Postmark {...now} />{/if}
+				<Postmark {...now} />
 			</div>
 		</div>
 		<Loader onload={open} />
@@ -194,7 +174,7 @@
 				<Settings />
 			{:else if session.view === 'authentification'}
 				<AuthTable {a} />
-				<div class="mt-10"><LiveChecks {a} /></div>
+				<BodyIntegrity {a} />
 			{:else if session.view === 'trajet'}
 				{#if a.route.hops.length}
 					<p class="mb-4">

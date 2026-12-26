@@ -19,8 +19,6 @@ class Session {
 	label = $state.raw<Text>('');
 	trusted = $state('');
 	watched = $state('');
-	/** Version de l'exécutable, null s'il ne répond pas. */
-	app = $state<string | null>(null);
 	/** Onglet affiché ; les en-têtes d'abord. */
 	view = $state('champs');
 	/** En-tête mis en évidence dans la liste annotée. */

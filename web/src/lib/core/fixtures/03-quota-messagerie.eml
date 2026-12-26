@@ -1,0 +1,30 @@
+Return-Path: <it-support@contoso-demo-support.example>
+Received: from mx-in-02.contoso-demo.example (mx-in-02.contoso-demo.example [192.0.2.25])
+	by mbx-01.contoso-demo.example with ESMTPS id 4A0C7E1B93
+	for <c.bernard@contoso-demo.example>; Mon, 19 Oct 2026 09:15:04 +0000
+Authentication-Results: mx-in-02.contoso-demo.example;
+	spf=pass (domain of contoso-demo-support.example designates 203.0.113.150 as permitted sender) smtp.mailfrom=it-support@contoso-demo-support.example;
+	dkim=pass header.d=contoso-demo-support.example header.s=default;
+	dmarc=pass (p=none dis=none) header.from=contoso-demo-support.example
+Received: from mail.contoso-demo-support.example (mail.contoso-demo-support.example [203.0.113.150])
+	by mx-in-02.contoso-demo.example with ESMTPS id 71F3D2A0B8
+	for <c.bernard@contoso-demo.example>; Mon, 19 Oct 2026 09:15:02 +0000
+From: "Service informatique CONTOSO" <it-support@contoso-demo-support.example>
+To: <c.bernard@contoso-demo.example>
+Subject: [Action requise] Votre boîte aux lettres a atteint 98 % de son quota
+Date: Mon, 19 Oct 2026 11:14:58 +0200
+Message-ID: <q98-77120@contoso-demo-support.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Bonjour,
+
+Votre boîte aux lettres a atteint 98 % de son espace de stockage.
+Au-delà de 100 %, vous ne pourrez plus envoyer ni recevoir de messages.
+
+Validez votre compte dans les 2 heures pour obtenir 50 Go supplémentaires :
+
+  https://contoso-demo-sharepoint.example/quota/validation?user=c.bernard
+
+Service informatique CONTOSO

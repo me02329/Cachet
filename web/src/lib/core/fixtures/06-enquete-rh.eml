@@ -1,0 +1,31 @@
+Return-Path: <bounce-a7f2@mail.sondages-pro.example>
+Received: from mx-in-01.contoso-demo.example (mx-in-01.contoso-demo.example [192.0.2.25])
+	by mbx-01.contoso-demo.example with ESMTPS id 3E4F5A6B7C
+	for <j.moreau@contoso-demo.example>; Mon, 19 Oct 2026 14:00:31 +0000
+Authentication-Results: mx-in-01.contoso-demo.example;
+	spf=pass (domain of mail.sondages-pro.example designates 198.51.100.90 as permitted sender) smtp.mailfrom=bounce-a7f2@mail.sondages-pro.example;
+	dkim=pass header.d=contoso-demo.example header.s=sondages;
+	dmarc=pass (p=reject dis=none) header.from=contoso-demo.example
+Received: from out-12.mail.sondages-pro.example (out-12.mail.sondages-pro.example [198.51.100.90])
+	by mx-in-01.contoso-demo.example with ESMTPS id 8C9D0E1F2A
+	for <j.moreau@contoso-demo.example>; Mon, 19 Oct 2026 14:00:29 +0000
+From: "Ressources humaines CONTOSO" <rh@contoso-demo.example>
+To: <j.moreau@contoso-demo.example>
+Subject: Baromètre social 2026 : votre avis compte (10 minutes)
+Date: Mon, 19 Oct 2026 16:00:25 +0200
+Message-ID: <barometre-2026.a7f2@mail.sondages-pro.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Bonjour,
+
+Comme annoncé sur l'intranet le 12 octobre, le baromètre social 2026
+est ouvert jusqu'au 6 novembre. Il est anonyme et hébergé par notre
+prestataire Sondages Pro.
+
+  https://contoso.sondages-pro.example/barometre-2026
+
+Aucun identifiant ni mot de passe ne vous sera demandé.
+
+L'équipe des ressources humaines

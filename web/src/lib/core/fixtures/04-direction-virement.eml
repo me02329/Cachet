@@ -1,0 +1,39 @@
+Return-Path: <pierre.durand.direction@courriel-gratuit.example>
+Received: from mx-in-01.contoso-demo.example (mx-in-01.contoso-demo.example [192.0.2.25])
+	by mbx-01.contoso-demo.example with ESMTPS id 6E3B90C1D2
+	for <m.leroy@contoso-demo.example>; Mon, 19 Oct 2026 12:07:48 +0000
+Authentication-Results: mx-in-01.contoso-demo.example;
+	spf=pass (domain of courriel-gratuit.example designates 198.51.100.60 as permitted sender) smtp.mailfrom=pierre.durand.direction@courriel-gratuit.example;
+	dkim=pass header.d=courriel-gratuit.example header.s=k1;
+	dmarc=pass (p=quarantine dis=none) header.from=courriel-gratuit.example
+Received: from smtp-out.courriel-gratuit.example (smtp-out.courriel-gratuit.example [198.51.100.60])
+	by mx-in-01.contoso-demo.example with ESMTPS id 0B77E4F1A6
+	for <m.leroy@contoso-demo.example>; Mon, 19 Oct 2026 12:07:46 +0000
+From: "Pierre Durand" <pierre.durand.direction@courriel-gratuit.example>
+Reply-To: <p.durand.dg@courriel-gratuit.example>
+To: <m.leroy@contoso-demo.example>
+Subject: Confidentiel - opération en cours
+Date: Mon, 19 Oct 2026 14:07:40 +0200
+Message-ID: <CAK8x0e7.4471.dg@courriel-gratuit.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+X-Mailer: Mobile Mail 9.1
+
+Marc,
+
+Je suis en réunion avec nos avocats tout l'après-midi, je ne peux
+pas être joint par téléphone. Nous finalisons une acquisition
+strictement confidentielle : n'en parlez à personne, y compris en
+interne.
+
+J'ai besoin que vous prépariez aujourd'hui un virement de 48 500 EUR
+vers le cabinet qui nous accompagne. Je vous transmets les coordonnées
+bancaires dès que vous me confirmez votre disponibilité.
+
+Répondez-moi uniquement sur cette adresse.
+
+Pierre Durand
+Directeur général
+
+Envoyé depuis mon mobile

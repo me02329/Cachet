@@ -1,0 +1,39 @@
+Return-Path: <bounce-7731@mailer.factures-rapides.example>
+Received: from mx-in-02.contoso-demo.example (mx-in-02.contoso-demo.example [192.0.2.25])
+	by mbx-01.contoso-demo.example with ESMTPS id 4F7A21C0D3
+	for <comptabilite@contoso-demo.example>; Thu, 8 Oct 2026 09:14:52 +0000
+Authentication-Results: mx-in-02.contoso-demo.example;
+	spf=pass (domain of factures-rapides.example designates 203.0.113.45 as permitted sender) smtp.mailfrom=bounce-7731@mailer.factures-rapides.example;
+	dkim=pass header.d=factures-rapides.example header.s=s1;
+	dmarc=fail (p=none dis=none) header.from=fournisseur-alpha.example
+Received: from mailer.factures-rapides.example (mailer.factures-rapides.example [203.0.113.45])
+	by mx-in-02.contoso-demo.example with ESMTP id 9B2E0A11F4
+	for <comptabilite@contoso-demo.example>; Thu, 8 Oct 2026 09:14:50 +0000
+Received: from [10.12.0.8] (unknown [198.51.100.201])
+	by mailer.factures-rapides.example with ESMTPSA id 77AC0E;
+	Thu, 8 Oct 2026 09:14:47 +0000
+From: "Service comptable Fournisseur Alpha" <comptabilite@fournisseur-alpha.example>
+Reply-To: <reglement.fournisseur.alpha@webmail-demo.example>
+To: <comptabilite@contoso-demo.example>
+Subject: Relance facture F-2026-0917 - paiement en attente
+Date: Thu, 8 Oct 2026 11:14:45 +0200
+Message-ID: <a81f3c9e.7731@mailer.factures-rapides.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+X-Mailer: MassMailer 4.2
+
+Bonjour,
+
+Sauf erreur de notre part, la facture F-2026-0917 reste impayée.
+Suite à un changement d'établissement bancaire, merci d'utiliser
+exclusivement nos nouvelles coordonnées, disponibles sur notre portail
+sécurisé :
+
+  https://portail-alpha-paiements.example/rib?ref=F-2026-0917
+
+Pour toute question, répondez simplement à ce message.
+
+Cordialement,
+Service comptable
+Fournisseur Alpha

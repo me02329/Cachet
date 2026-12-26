@@ -1,5 +1,5 @@
 <script lang="ts">
-	/** Le signe de static/icon.svg, sans son fond, à la couleur du texte. */
+	/** Le signe de app.html (icône), sans son fond, à la couleur du texte. */
 	let { size = 28 }: { size?: number } = $props();
 </script>
 

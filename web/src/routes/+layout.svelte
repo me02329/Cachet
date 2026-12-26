@@ -3,15 +3,16 @@
 	import '../app.css';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { quit, status } from '#lib/ui/api.ts';
 	import Mark from '#lib/ui/Mark.svelte';
 	import { session } from '#lib/ui/session.svelte.ts';
-	import { Power } from '@lucide/svelte';
+	import { Download } from '@lucide/svelte';
 	import { onMount, type Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
 	let theme = $state<string>('systeme');
-	let stopped = $state(false);
+	let main = $state<HTMLElement>();
+	/** Page en ligne : on propose le fichier, publié à côté d'elle. Inutile quand on l'a déjà ouvert. */
+	const online = location.protocol.startsWith('http');
 
 	const links = $derived([
 		['/compare', L('Compare', 'Comparer')],
@@ -19,7 +20,7 @@
 		['/learn', L('Learn', 'Comprendre')]
 	] as const);
 
-	const home = $derived(page.url.pathname === '/');
+	const home = $derived(page.route.id === '/');
 	const views = $derived.by((): [string, string, number][] => {
 		const a = session.analysis;
 		if (!a?.message.headers.length) return [];
@@ -40,11 +41,11 @@
 		'flex items-center px-4 py-2 whitespace-nowrap',
 		active
 			? 'bg-side-on font-semibold text-side-on-ink'
-			: 'text-side-muted hover:bg-side-line hover:text-side-ink'
+			: 'text-side-muted hover:bg-side-hover hover:text-side-ink'
 	];
 	async function openView(id: string) {
 		session.show(id);
-		if (!home) await goto('/');
+		if (!home) await goto('#/');
 		window.scrollTo({ top: 0 });
 	}
 
@@ -56,7 +57,6 @@
 		}
 		i18n.restore();
 		session.restore();
-		void status().then((s) => (session.app = s?.version ?? null));
 	});
 
 	const THEMES = $derived([
@@ -66,7 +66,7 @@
 		['sepia', L('Sepia', 'Sépia')],
 		['contraste', L('High contrast', 'Contraste élevé')]
 	] as const);
-	/** `applyTheme` vient de static/theme.js, chargé avant le rendu : une seule règle. */
+	/** `applyTheme` vient de app.html, exécuté avant le rendu : une seule règle. */
 	function chooseTheme() {
 		try {
 			if (theme === 'systeme') localStorage.removeItem('cachet.theme');
@@ -76,15 +76,18 @@
 		}
 		window.applyTheme(theme);
 	}
-	async function stop() {
-		if (await quit()) {
-			session.app = null;
-			stopped = true;
-		}
+	/** Le # sert aux pages : le lien d'évitement déplace le focus lui-même. */
+	function skip(e: MouseEvent) {
+		e.preventDefault();
+		main?.focus();
 	}
 </script>
 
-<a href="#contenu" class="fixed top-2 left-2 z-50 btn -translate-y-20 btn-main focus:translate-y-0">
+<a
+	href="#contenu"
+	onclick={skip}
+	class="fixed top-2 left-2 z-50 btn -translate-y-20 btn-main focus:translate-y-0"
+>
 	{L('Skip to content', 'Aller au contenu')}
 </a>
 <div class="lg:flex">
@@ -92,7 +95,7 @@
 		class="no-print side lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-side-line"
 	>
 		<a
-			href="/"
+			href="#/"
 			class="float-left flex items-center gap-3 px-4 py-3 font-display text-2xl font-semibold lg:py-6 lg:text-3xl"
 		>
 			<Mark /> Cachet
@@ -104,7 +107,7 @@
 			<ul class="flex max-w-full overflow-x-auto lg:flex-col lg:overflow-visible">
 				<li>
 					<a
-						href="/"
+						href="#/"
 						class={item(home && !session.analysis)}
 						aria-current={home && !session.analysis ? 'page' : undefined}
 						onclick={() => session.close()}
@@ -130,12 +133,29 @@
 			<ul
 				class="flex max-w-full overflow-x-auto lg:mt-3 lg:flex-col lg:overflow-visible lg:border-t lg:border-side-line lg:pt-3"
 			>
-				{#each links as [href, label] (href)}
-					{const active = $derived(page.url.pathname === href)}
+				{#each links as [route, label] (route)}
+					{const active = $derived(page.route.id === route)}
 					<li>
-						<a {href} aria-current={active ? 'page' : undefined} class={item(active)}>{label}</a>
+						<a href="#{route}" aria-current={active ? 'page' : undefined} class={item(active)}>
+							{label}
+						</a>
 					</li>
 				{/each}
+				{#if online}
+					<li>
+						<a
+							href="Cachet.html"
+							download
+							class={[item(false), 'gap-2']}
+							title={L(
+								'Same page as a single file, for offline use',
+								'La même page en un seul fichier, pour un usage hors ligne'
+							)}
+						>
+							<Download size={16} />{L('Download', 'Télécharger')}
+						</a>
+					</li>
+				{/if}
 			</ul>
 		</nav>
 		<div
@@ -157,28 +177,15 @@
 			>
 				<option value="en" lang="en">EN</option><option value="fr" lang="fr"> FR </option>
 			</select>
-			{#if session.app}
-				<button
-					class="quiet px-1 text-side-muted hover:text-side-ink"
-					onclick={stop}
-					aria-label={L('Quit the application', "Quitter l'application")}
-					title={L('Quit the application', "Quitter l'application")}
-				>
-					<Power size={17} />
-				</button>
-			{/if}
 		</div>
 	</header>
 	<div class="min-w-0 flex-1">
-		{#if stopped}
-			<p role="status" class="no-print bg-low px-4 py-2 text-center text-sm">
-				{L(
-					'The application is stopped. Analysis still works on this page; DNS checks require restarting Cachet.',
-					"L'application est arrêtée. L'analyse reste possible sur cette page ; les contrôles DNS demandent de relancer Cachet."
-				)}
-			</p>
-		{/if}
-		<main id="contenu" class="mx-auto max-w-[100rem] px-4 py-6 lg:px-8">
+		<main
+			id="contenu"
+			bind:this={main}
+			tabindex="-1"
+			class="mx-auto max-w-[100rem] px-4 py-6 outline-none lg:px-8"
+		>
 			{@render children()}
 		</main>
 	</div>
