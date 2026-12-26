@@ -7,6 +7,7 @@ import { parseMessage, type Header } from './headers';
 import { splitMessages, whyEmpty } from './intake';
 import { findPgp } from './protection';
 import { parseReceived } from './received';
+import { summarize } from './summary';
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 const content = (raw: string) => readContent(parseMessage(bytes(raw)))!;
@@ -42,6 +43,49 @@ describe('PGP et S/MIME', () => {
 		expect(a.findings.map((f) => f.id)).toContain('encrypted');
 		const s = content('Content-Type: application/pkcs7-mime; smime-type=enveloped-data\n\nAAAA');
 		expect(s.protection).toMatchObject([{ format: 'S/MIME', what: 'encrypted' }]);
+	});
+	describe('« Voir les en-têtes » de Proton : en-têtes, « \\n\\r », bloc chiffré', () => {
+		const head = (type: string, how: string) =>
+			`Received: from mx.a.example (mx.a.example [192.0.2.25]) by mailin.protonmail.ch; Thu, 17 Dec 2026 10:00:00 +0000\nFrom: a@a.example\nSubject: x\n${type}X-Pm-Content-Encryption: ${how}\nX-Pm-Spam-Action: inbox`;
+		const types = {
+			simple: 'Content-Type: text/html\n',
+			multipart: 'Content-Type: multipart/mixed;boundary=---------------------abc\n',
+			base64: 'Content-Type: text/html\nContent-Transfer-Encoding: base64\n'
+		};
+		const joints = { proton: '\n\r', vide: '\n\n', 'vide et proton': '\n\n\r', aucun: '\n' };
+		for (const [type, field] of Object.entries(types))
+			for (const [joint, sep] of Object.entries(joints))
+				it(`${type}, séparateur ${joint}`, () => {
+					const cut = MESSAGE.slice(0, 60);
+					for (const block of [MESSAGE, cut, '-----BEGIN PGP MESSAGE-----']) {
+						const raw = head(field, 'on-delivery') + sep + block;
+						for (const input of [raw, bytes(raw), raw.replace(/\r?\n(?!\r)/g, '\r\n')]) {
+							const a = analyze(input);
+							expect(a.message.headers.at(-1)!.value).toBe('inbox');
+							expect(a.message.junk).toEqual([]);
+							expect(a.content!.protection).toMatchObject([{ what: 'encrypted' }]);
+							expect(a.content!.attachments).toEqual([]);
+							const f = a.findings.find((x) => x.id === 'encrypted')!;
+							expect(f.why).toContain('says nothing about the sender');
+						}
+					}
+				});
+		it('dit quand le message était chiffré dès le départ', () => {
+			const a = analyze(`${head(types.multipart, 'end-to-end')}\n\r${MESSAGE}`);
+			expect(a.findings.find((f) => f.id === 'encrypted')!.why).toContain('already encrypted');
+			expect(summarize(a).join(' ')).toContain('were not examined');
+		});
+		it('ne croit pas le champ si Proton n’a pas reçu le message', () => {
+			const raw = head('', 'end-to-end').replace('mailin.protonmail.ch', 'mx.b.example');
+			const f = analyze(`${raw}\n\n${MESSAGE}`).findings.find((x) => x.id === 'encrypted')!;
+			expect(f.title).toBe('Encrypted content (PGP)');
+		});
+	});
+	it('un faux bloc PGP ne cache pas les liens du message', () => {
+		const c = content(
+			`Content-Type: multipart/mixed; boundary=b\n\n${MESSAGE}\n--b\nContent-Type: text/plain\n\nhttps://a.example/x\n--b--\n`
+		);
+		expect(c.links).toHaveLength(1);
 	});
 	it('un bloc PGP seul donne une explication', () => {
 		expect(whyEmpty(MESSAGE)).toContain('PGP block');

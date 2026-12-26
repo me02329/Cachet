@@ -10,6 +10,8 @@
 
 	let { a }: { a: Analysis } = $props();
 	const content = $derived(a.content);
+	/** Contenu illisible : une liste vide ne veut pas dire « rien trouvé ». */
+	const locked = $derived(content?.protection.some((p) => p.what === 'encrypted'));
 	let hashes = $state.raw<string[]>([]);
 
 	$effect(() => {
@@ -110,7 +112,11 @@
 				</li>
 			{/each}
 		</ul>
-	{:else}<p class="mb-5 text-sm text-muted">{L('No web link.', 'Aucun lien web.')}</p>{/if}
+	{:else}<p class="mb-5 text-sm text-muted">
+			{locked
+				? L('Not readable: the content is encrypted.', 'Illisibles : le contenu est chiffré.')
+				: L('No web link.', 'Aucun lien web.')}
+		</p>{/if}
 	{#if content.remoteImages.length}
 		<p class="mb-5 text-sm">
 			{L('Images loaded from:', 'Images chargées depuis :')}
@@ -171,5 +177,9 @@
 				</li>
 			{/each}
 		</ul>
-	{:else}<p class="text-sm text-muted">{L('No attachment.', 'Aucune pièce jointe.')}</p>{/if}
+	{:else}<p class="text-sm text-muted">
+			{locked
+				? L('Not readable: the content is encrypted.', 'Illisibles : le contenu est chiffré.')
+				: L('No attachment.', 'Aucune pièce jointe.')}
+		</p>{/if}
 {/if}

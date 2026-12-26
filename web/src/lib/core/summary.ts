@@ -79,6 +79,13 @@ export function summarize(a: Analysis): string[] {
 				`Une réponse partirait vers ${reply.address}${FREEMAIL.has(orgDomain(reply.domain)) ? ', une messagerie grand public' : ''}.`
 			)
 		);
+	if (a.content?.protection.some((p) => p.what === 'encrypted'))
+		out.push(
+			L(
+				'The content is encrypted: its links and attachments were not examined.',
+				"Le contenu est chiffré : ses liens et ses pièces jointes n'ont pas été examinés."
+			)
+		);
 	if (a.route.total !== null && a.route.total > 3_600_000)
 		out.push(
 			L(

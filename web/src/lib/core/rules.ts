@@ -1408,7 +1408,34 @@ export function runRules(a: Base, watched: string[], now: number): Finding[] {
 			c.links.filter((l) => HOSTING.test(l.host) && orgDomain(l.host) !== fromOrg)
 		);
 		const locked = c.protection.filter((p) => p.what === 'encrypted');
-		if (locked.length)
+		const proton = route.hops.some((x) => /(^|\.)(protonmail|proton)\.(ch|me)$/i.test(x.by ?? ''))
+			? h('x-pm-content-encryption')
+			: undefined;
+		if (locked.length && proton)
+			add(
+				'encrypted',
+				'info',
+				'Content',
+				L('Content encrypted by Proton', 'Contenu chiffré par Proton'),
+				(/^on-delivery$/i.test(proton.value)
+					? L(
+							'Proton encrypts every message from outside when it arrives. This is normal and says nothing about the sender.',
+							"Proton chiffre à l'arrivée tout message venu de l'extérieur. C'est normal et ne dit rien de l'expéditeur."
+						)
+					: /^end-to-end$/i.test(proton.value)
+						? L(
+								'According to Proton, the message was already encrypted when it left the sender.',
+								"D'après Proton, le message était déjà chiffré au départ de l'expéditeur."
+							)
+						: L('Proton keeps messages encrypted.', 'Proton garde les messages chiffrés.')) +
+					L(
+						' “View headers” gives this unreadable copy. To examine links and attachments, choose “Export” in the same Proton menu and open the .eml file here.',
+						' « Voir les en-têtes » donne cette copie illisible. Pour examiner les liens et les pièces jointes, choisir « Exporter » dans le même menu de Proton et ouvrir ici le fichier .eml.'
+					),
+				'',
+				ev(proton)
+			);
+		else if (locked.length)
 			add(
 				'encrypted',
 				'info',

@@ -289,6 +289,11 @@ export function intake(source: string): Intake {
 			lines.splice(i);
 			break;
 		}
+		// Bloc PGP collé aux en-têtes, sans ligne vide : le corps commence ici.
+		if (open && line.startsWith('-----BEGIN PGP ')) {
+			lines.splice(i, 0, '');
+			break;
+		}
 		if (/^[ \t]/.test(line)) continue;
 		// « Subject: » seul sur sa ligne : la suivante est sa valeur, même si elle commence par « Re: ».
 		const awaited = i > 0 && /^[A-Za-z][\w.-]*[ \t]*:\s*$/.test(lines[i - 1]!) && !knownField(line);

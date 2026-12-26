@@ -1,39 +1,20 @@
 <script lang="ts">
 	import { i18n, L } from '#lib/i18n.svelte.ts';
 	import type { Analysis } from '#lib/core/analyze.ts';
-	import { checkBody, checkSignature, type BodyCheck, type KeyCheck } from '#lib/core/dkim.ts';
-	import {
-		discoverDmarc,
-		evaluateSpf,
-		ipNames,
-		ipOwner,
-		reverseLookup,
-		type DmarcReport,
-		type IpOwner,
-		type IpReport,
-		type SpfReport
-	} from '#lib/core/dns.ts';
+	import { checkBody, checkSignature } from '#lib/core/dkim.ts';
+	import { discoverDmarc, evaluateSpf, ipNames, ipOwner, reverseLookup } from '#lib/core/dns.ts';
 	import { isExternalIp } from '#lib/core/domain.ts';
 	import { Radar } from '@lucide/svelte';
 	import { resolver, SERVICES } from './api.ts';
 	import Result from './Result.svelte';
-	import { prefs } from './workspace.svelte.ts';
+	import { prefs, useTab, type DnsRun, type LiveKey, type Outcome } from './workspace.svelte.ts';
 
 	let { a }: { a: Analysis } = $props();
-	/** Une valeur obtenue, ou la raison de l'échec : jamais une case vide sans explication. */
-	type Outcome<T> = { ok: true; value: T } | { ok: false; why: string };
-	type Key = KeyCheck & { name: string; domain: string; body: BodyCheck | undefined };
-	interface Live {
-		service: string;
-		ip: Outcome<IpReport> | null;
-		owner: Outcome<IpOwner | null> | null;
-		spf: Outcome<SpfReport> | null;
-		dmarc: Outcome<DmarcReport> | null;
-		mx: Outcome<string[]> | null;
-		keys: { name: string; result: Outcome<Key> }[];
-	}
-	let live = $state.raw<Live | null>(null);
-	let busy = $state(false);
+	const tab = useTab();
+	// Autre message ou autre langue : les résultats gardés ne valent plus.
+	const kept = $derived(tab.dns?.of === a && tab.dns.locale === i18n.locale ? tab.dns : null);
+	const live = $derived(kept?.live ?? null);
+	const busy = $derived(kept !== null && kept.live === null);
 	const id = $props.id();
 
 	const signatures = $derived(a.auth.signatures.filter((s) => s.domain && s.selector));
@@ -57,12 +38,6 @@
 			? L('the DNS of this computer', 'le DNS de ce poste')
 			: SERVICES[prefs.service].name
 	);
-	$effect(() => {
-		// Autre message ou autre langue : les résultats affichés ne valent plus.
-		void a.message;
-		void i18n.locale;
-		live = null;
-	});
 
 	const settle = async <T,>(work: Promise<T>): Promise<Outcome<T>> => {
 		try {
@@ -73,10 +48,11 @@
 	};
 	async function run() {
 		const target = a;
+		const home = tab;
+		const started: DnsRun = { of: a, locale: i18n.locale, live: null };
 		const service = serviceName;
 		const resolve = resolver(prefs.service);
-		busy = true;
-		live = null;
+		home.dns = started;
 		const spf = async () => {
 			const r = await evaluateSpf(
 				target.sourceIp!,
@@ -96,7 +72,7 @@
 			target.fromDomain ? settle(resolve(target.fromDomain, 'MX')) : null,
 			...signatures.map(async (s) => {
 				const name = `${s.selector}._domainkey.${s.domain}`;
-				const check = async (): Promise<Key> => {
+				const check = async (): Promise<LiveKey> => {
 					const records = await resolve(name, 'TXT');
 					const record = records.find((r) => /(^|;)\s*p=/i.test(r)) ?? records[0];
 					const body = await checkBody(target.message, s);
@@ -122,8 +98,9 @@
 				return { name, result: await settle(check()) };
 			})
 		]);
-		if (target === a) live = { service, ip: ipR, owner, spf: spfR, dmarc, mx, keys };
-		busy = false;
+		// Le panneau a pu être quitté : la réponse va à l'onglet, sauf si une autre demande a suivi.
+		if (home.dns === started)
+			home.dns = { ...started, live: { service, ip: ipR, owner, spf: spfR, dmarc, mx, keys } };
 	}
 	const outcomes = $derived(
 		live
@@ -180,7 +157,7 @@
 				bind:value={prefs.service}
 				onchange={() => {
 					prefs.save();
-					live = null;
+					tab.dns = null;
 				}}
 			>
 				{#if prefs.server}<option value="local">

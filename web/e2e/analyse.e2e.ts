@@ -719,6 +719,33 @@ test.describe('DNS à la demande', () => {
 		await expect(page.getByText('does not protect its name')).toHaveCount(0);
 	});
 
+	test('les résultats restent quand on change de vue ou d’onglet, même en cours', async ({
+		page
+	}) => {
+		let release = () => {};
+		const gate = new Promise<void>((r) => (release = r));
+		const asked = await prepare(page);
+		await page.context().route(/^https:\/\/cloudflare-dns\.com\//, async (route) => {
+			await gate;
+			await route.fallback();
+		});
+		await check(page);
+		await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+		await show(page, 'Headers');
+		release();
+		await expect.poll(() => asked.length).toBeGreaterThan(2);
+		await show(page, 'Authentication');
+		await expect(page.getByText('Valid signature')).toBeVisible();
+		const count = asked.length;
+		await show(page, 'Headers');
+		await show(page, 'Authentication');
+		await expect(page.getByText('Valid signature')).toBeVisible();
+		await tool(page, 'Settings');
+		await tabs(page).first().getByRole('button').first().click();
+		await expect(page.getByText('Valid signature')).toBeVisible();
+		expect(asked).toHaveLength(count);
+	});
+
 	test('le DNS choisi à côté du bouton est utilisé et retenu', async ({ page }) => {
 		const asked = await prepare(page);
 		const choice = page.getByRole('combobox', { name: 'DNS to ask' });

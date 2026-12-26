@@ -978,6 +978,79 @@ const build = (): Entry[] => [
 		'',
 		'x-ms-tnef-correlator'
 	),
+	// Proton. Valeurs relevées dans son code public et dans des messages réels.
+	f(
+		'X-Pm-Content-Encryption',
+		'Message',
+		'Recipient',
+		L(
+			'How Proton Mail encrypted the content. “end-to-end”: before it left the sender. “on-delivery”: when it reached Proton, as for any message from outside.',
+			'Comment Proton Mail a chiffré le contenu. « end-to-end » : avant le départ de chez l’expéditeur. « on-delivery » : à l’arrivée chez Proton, comme tout message venu de l’extérieur.'
+		),
+		L(
+			'Encryption protects the content; it does not make the sender trustworthy.',
+			'Le chiffrement protège le contenu ; il ne rend pas l’expéditeur fiable.'
+		)
+	),
+	f(
+		'X-Pm-Origin',
+		'Message',
+		'Recipient',
+		L(
+			'Where the message came from according to Proton Mail: “internal” (another Proton account), “external” or “import”.',
+			'Provenance du message selon Proton Mail : « internal » (un autre compte Proton), « external » ou « import ».'
+		),
+		L(
+			'A Proton address with “external” deserves a check.',
+			'Une adresse Proton avec « external » mérite une vérification.'
+		)
+	),
+	f(
+		'X-Pm-Transfer-Encryption',
+		'Message',
+		'Recipient',
+		L(
+			'TLS encryption of the connection that delivered the message to Proton Mail.',
+			'Chiffrement TLS de la connexion qui a remis le message à Proton Mail.'
+		)
+	),
+	f(
+		'X-Pm-Spam-Action',
+		'Filtering',
+		'Recipient',
+		L(
+			'What the Proton Mail filter decided: “inbox”, “spam” or “phishing”.',
+			'Décision du filtre de Proton Mail : « inbox », « spam » ou « phishing ».'
+		),
+		L(
+			'More useful than the score, which is often 0 even on phishing.',
+			'Plus utile que le score, souvent à 0 même pour un hameçonnage.'
+		)
+	),
+	f(
+		'X-Pm-Spamscore',
+		'Filtering',
+		'Recipient',
+		L('Spam score given by Proton Mail.', 'Score de spam donné par Proton Mail.'),
+		L(
+			'0 is not reassuring: real phishing gets it too. Read X-Pm-Spam-Action.',
+			'0 ne rassure pas : de vrais hameçonnages l’obtiennent aussi. Lire X-Pm-Spam-Action.'
+		),
+		'',
+		'x-pm-spam'
+	),
+	f(
+		'X-Pm-Recipient-Encryption',
+		'Message',
+		'Sender',
+		L(
+			'Added by Proton Mail when sending: encryption used for each recipient. “none”: sent without end-to-end encryption.',
+			'Ajouté par Proton Mail à l’envoi : chiffrement utilisé pour chaque destinataire. « none » : envoyé sans chiffrement de bout en bout.'
+		),
+		'',
+		'',
+		'x-pm-recipient-authentication'
+	),
 	// Google
 	f(
 		'X-Gm-Message-State',

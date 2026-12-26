@@ -3,6 +3,8 @@ import { L, read, type Text } from '#lib/i18n.svelte.ts';
 import { analyze, type Analysis } from '#lib/core/analyze.ts';
 import { severityLabel, type Severity } from '#lib/core/rules.ts';
 import { getContext, setContext } from 'svelte';
+import type { BodyCheck, KeyCheck } from '#lib/core/dkim.ts';
+import type { DmarcReport, IpOwner, IpReport, SpfReport } from '#lib/core/dns.ts';
 import type { Service } from './api.ts';
 
 const PREFS = 'cachet.reglages';
@@ -117,6 +119,26 @@ export interface Proof {
 	mark: string;
 }
 
+/** Une valeur obtenue, ou la raison de l'échec : jamais une case vide sans explication. */
+export type Outcome<T> = { ok: true; value: T } | { ok: false; why: string };
+export type LiveKey = KeyCheck & { name: string; domain: string; body: BodyCheck | undefined };
+export interface Live {
+	service: string;
+	ip: Outcome<IpReport> | null;
+	owner: Outcome<IpOwner | null> | null;
+	spf: Outcome<SpfReport> | null;
+	dmarc: Outcome<DmarcReport> | null;
+	mx: Outcome<string[]> | null;
+	keys: { name: string; result: Outcome<LiveKey> }[];
+}
+/** Vérification DNS demandée : elle ne vaut que pour cette analyse, dans cette langue. */
+export interface DnsRun {
+	of: Analysis;
+	locale: string;
+	/** Absent tant que les réponses ne sont pas arrivées. */
+	live: Live | null;
+}
+
 let last = 0;
 /** Tout ce qu'un onglet doit retrouver quand on y revient, ou quand il change de panneau. */
 export class Tab {
@@ -150,6 +172,8 @@ export class Tab {
 	/** Question affichée dans le parcours. */
 	step = $state(0);
 	defang = $state(true);
+	/** Dernière vérification DNS : elle reste quand on change de vue ou d'onglet. */
+	dns = $state.raw<DnsRun | null>(null);
 
 	left = $state.raw<Source | null>(null);
 	right = $state.raw<Source | null>(null);

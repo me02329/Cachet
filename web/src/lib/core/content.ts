@@ -4,7 +4,7 @@ import { isIp, orgDomain } from './domain';
 import { parseMessage, type Header, type Message } from './headers';
 import { hiddenUrl } from './hidden';
 import { readPressure, type Signal } from './pressure';
-import { findPgp, smimeOf, type Protection } from './protection';
+import { findPgp, isLocked, smimeOf, type Protection } from './protection';
 import { decodeWords } from './rfc2047';
 
 export interface Link {
@@ -334,7 +334,10 @@ export function readContent(message: Message): Content | null {
 				if (!out.links.some((l) => l.href === href)) out.links.push(makeLink(href, ''));
 			}
 	};
-	walk(message.headers, message.body, 0);
+	const body = toBinary(message.body);
+	// Le type et l'encodage annoncés décrivent alors le contenu déchiffré, pas ce bloc.
+	if (isLocked(body)) out.protection.push(...findPgp(body.trim()));
+	else walk(message.headers, message.body, 0);
 	out.pressure = readPressure(read);
 	return out;
 }

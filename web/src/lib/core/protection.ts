@@ -105,6 +105,16 @@ export function findPgp(text: string): Protection[] {
 	return out;
 }
 
+/**
+ * Le corps n'est-il qu'un bloc chiffré ? Proton le montre ainsi, sous les en-têtes du message
+ * déchiffré. Un seul mot en dehors du bloc, et le corps se lit normalement : sinon un faux bloc
+ * suffirait à cacher des liens.
+ */
+export const isLocked = (body: string) =>
+	/^-----BEGIN PGP MESSAGE-----[ \t]*(\r?\n([A-Za-z-]+: [^\n]*\n)*[A-Za-z0-9+/=\s]*(-----[-A-Z ]*)?)?$/.test(
+		body.trim()
+	);
+
 /** S/MIME d'après le type annoncé ; `smime-type` distingue signature et chiffrement. */
 export function smimeOf(type: string, smimeType: string): Protection | null {
 	const base: Omit<Protection, 'what'> = { format: 'S/MIME', keys: [], date: null };

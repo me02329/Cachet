@@ -33,6 +33,13 @@ const MAX_HEADER_CHARS = 1_000_000;
 const MAX_HEADERS = 2000;
 const FIELD = /^([!-9;-~]+)[ \t]*:(.*)$/;
 
+const ARMOR = '-----BEGIN PGP ';
+/** Bloc PGP en début de ligne : Proton le colle après les en-têtes, séparé par « \n\r ». */
+const isArmor = (bytes: Uint8Array, start: number) => {
+	const at = bytes[start] === 13 ? start + 1 : start;
+	return [...ARMOR].every((c, i) => bytes[at + i] === c.charCodeAt(0));
+};
+
 /** Fin de la section d'en-têtes : position du premier octet du corps, ou -1. */
 function bodyOffset(bytes: Uint8Array): number {
 	let start = 0;
@@ -43,7 +50,8 @@ function bodyOffset(bytes: Uint8Array): number {
 		if (end > start && bytes[end - 1] === 13) end--;
 		if (end === start) {
 			if (seen && i < bytes.length) return i + 1;
-		} else seen = true;
+		} else if (seen && isArmor(bytes, start)) return start;
+		else seen = true;
 		start = i + 1;
 	}
 	return -1;
