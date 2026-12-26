@@ -94,6 +94,13 @@
 		const index = Number(row.getAttribute('data-row'));
 		const els = sources().filter((el) => rowsOf(el).includes(index));
 		if (!els.length) return;
+		// Le pointeur glisse d'un mot à l'autre dans la même ligne : le fil reste en place.
+		const same =
+			link?.rows.length === 1 &&
+			link.rows[0] === index &&
+			link.els.length === els.length &&
+			els.every((el, i) => el === link!.els[i]);
+		if (same && e.type !== 'click') return;
 		if (e.type === 'click') els[0]!.scrollIntoView({ block: 'nearest' });
 		void pull({ els, rows: [index], mark: els[0]!.getAttribute('data-mark') ?? '' }, false);
 	}
@@ -190,10 +197,20 @@
 		class="no-print pointer-events-none fixed inset-0 z-20 hidden size-full xl:block"
 		aria-hidden="true"
 	>
-		{#each paths as p (p.d)}
-			<path d={p.d} fill="none" stroke="var(--accent)" stroke-width="2" />
-			<circle cx={p.x} cy={p.y} r="4" fill="var(--accent)" />
-		{/each}
+		<!-- Le tracé s'anime quand le lien change, pas à chaque défilement. -->
+		{#key link}
+			{#each paths as p, i (i)}
+				<path
+					d={p.d}
+					class="thread"
+					pathLength="1"
+					fill="none"
+					stroke="var(--accent)"
+					stroke-width="2"
+				/>
+				<circle cx={p.x} cy={p.y} r="4" fill="var(--accent)" />
+			{/each}
+		{/key}
 		<circle cx={start.x} cy={start.y} r="4" fill="var(--accent)" />
 	</svg>
 {/if}

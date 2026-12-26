@@ -93,8 +93,8 @@
 			{#if i > 0}
 				{const hop = $derived(route.hops[i - shift]!)}
 				<line
-					x1={x - STEP + 17}
-					x2={x - 17}
+					x1={x - STEP + 21}
+					x2={x - 21}
 					y1={Y}
 					y2={Y}
 					stroke={color[hop.encryption]}
@@ -106,6 +106,8 @@
 				</text>
 			{/if}
 			<g data-src={node.src}>
+				<!-- Double cercle, comme un cachet : ce serveur-là a constaté. -->
+				{#if node.trusted}<circle cx={x} cy={Y} r="19" fill="none" stroke="var(--good-ink)" />{/if}
 				<circle
 					cx={x}
 					cy={Y}
@@ -131,6 +133,16 @@
 				{/if}
 			</g>
 		{/each}
+		{#if nodes.length > 1}
+			<circle
+				class="courier"
+				cx={STEP / 2}
+				cy={Y}
+				r="6"
+				fill="var(--accent)"
+				style:--distance="{(nodes.length - 1) * STEP}px"
+			/>
+		{/if}
 	</svg>
 </div>
 <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">

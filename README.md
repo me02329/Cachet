@@ -9,6 +9,11 @@
 
 Cachet lit les en-têtes d'un courriel et explique d'où il vient, par où il est passé et ce qui cloche. Chaque constat est relié à l'en-tête qui le prouve. L'outil tient dans un seul exécutable Windows, sans installation, et s'utilise dans le navigateur. Le message ne quitte pas l'ordinateur.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/constats-sombre.png">
+  <img src="docs/constats-clair.png" alt="Vue Constats : un faux fournisseur, l'échec DMARC relié par un fil à l'en-tête Authentication-Results">
+</picture>
+
 ## Sommaire
 
 - [Prise en main](#prise-en-main)
@@ -81,6 +86,8 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1   # produit dist\Cach
 | `web/src/lib/i18n.svelte.ts` | Langue ; chaque texte s'écrit `L('English', 'Français')` là où il sert |
 | `app/` | Exécutable Rust (Axum, Hickory DNS) qui embarque `web/build` |
 | `docs/` | Images de cette page |
+
+Identité visuelle : les couleurs des quatre thèmes et les animations sont dans `web/src/app.css`. Le violet d'oblitération désigne l'outil (menu, liens, fil) ; rouge, orange, ambre, bleu et vert sont réservés aux niveaux des constats. Les animations se coupent si le système demande de les réduire.
 
 Depuis `web/` :
 

@@ -62,7 +62,7 @@
 		spellcheck="false"
 		autocomplete="off"
 		{placeholder}
-		class={['input code leading-relaxed', over && 'bg-low']}
+		class={['input code leading-relaxed', over && 'border-accent bg-accent-soft']}
 		onkeydown={(e) => {
 			if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e);
 		}}></textarea>

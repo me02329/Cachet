@@ -18,6 +18,7 @@
 	import LiveChecks from '#lib/ui/LiveChecks.svelte';
 	import Linked from '#lib/ui/Linked.svelte';
 	import Loader from '#lib/ui/Loader.svelte';
+	import Postmark from '#lib/ui/Postmark.svelte';
 	import RouteMap from '#lib/ui/RouteMap.svelte';
 	import { session } from '#lib/ui/session.svelte.ts';
 	import Settings from '#lib/ui/Settings.svelte';
@@ -25,6 +26,8 @@
 
 	const a = $derived(session.analysis);
 	let error = $state('');
+	/** Heure locale, lue dans le navigateur : la page est prérendue. */
+	let now = $state.raw<{ epoch: number; offset: number } | null>(null);
 	let heading = $state<HTMLElement>();
 	const from = $derived(a?.from[0]);
 	const severity = $derived.by(() => {
@@ -71,6 +74,7 @@
 		heading?.focus({ preventScroll: true });
 	}
 	onMount(async () => {
+		now = { epoch: Date.now(), offset: -new Date().getTimezoneOffset() };
 		// Fichier déposé sur l'exécutable : jeton à usage unique.
 		const token = new URLSearchParams(location.search).get('ouvrir');
 		if (!token) return;
@@ -100,10 +104,15 @@
 {#if error}<p role="alert" class="mb-4 font-medium text-crit-ink">{error}</p>{/if}
 
 {#if !a}
-	<div class="mx-auto max-w-3xl lg:pt-10">
-		<h1 class="mb-5 text-2xl font-semibold">
-			{L('Paste email headers', "Coller les en-têtes d'un courriel")}
-		</h1>
+	<div class="mx-auto max-w-4xl lg:pt-6">
+		<div class="mb-5 flex items-end justify-between gap-8">
+			<h1 class="text-4xl md:text-6xl">
+				{L('Paste email headers', "Coller les en-têtes d'un courriel")}
+			</h1>
+			<div class="hidden w-80 shrink-0 text-accent md:block">
+				{#if now}<Postmark {...now} />{/if}
+			</div>
+		</div>
 		<Loader onload={open} />
 		<details class="mt-2 text-sm">
 			<summary class="w-fit text-muted">{L('Where to find them', 'Où les trouver')}</summary>
@@ -116,7 +125,7 @@
 		</details>
 	</div>
 {:else if !a.message.headers.length}
-	<h1 class="text-xl font-semibold">{L('No readable field', 'Aucun champ lisible')}</h1>
+	<h1 class="text-4xl">{L('No readable field', 'Aucun champ lisible')}</h1>
 	<p class="mt-1 mb-4 text-muted">
 		{read(session.label)}{L(': no email headers in it.', " : pas d'en-têtes de courriel.")}
 	</p>
@@ -126,12 +135,8 @@
 {:else}
 	<Linked {a} {paired}>
 		<div class="flex flex-wrap items-start gap-x-8 gap-y-2">
-			<div class="min-w-0 flex-1 basis-80">
-				<h1
-					bind:this={heading}
-					tabindex="-1"
-					class="text-2xl font-semibold break-words outline-none"
-				>
+			<div class="min-w-0 flex-1 basis-[34rem]">
+				<h1 bind:this={heading} tabindex="-1" class="text-3xl break-words outline-none md:text-4xl">
 					{a.subject || L('(no subject)', '(sans objet)')}
 				</h1>
 				<p class="mt-1 break-words">
@@ -165,9 +170,19 @@
 			</div>
 		</div>
 
-		<section aria-label="Conclusion" class={['mt-5 px-4 py-3', SEVERITY_FILL[severity]]}>
-			<p class={['text-lg font-semibold', SEVERITY_INK[severity]]}>{a.verdict.title}</p>
-			<p class="max-w-4xl">{a.verdict.text}</p>
+		<section
+			aria-label="Conclusion"
+			class={['mt-5 flex items-center gap-6 px-5 py-4', SEVERITY_FILL[severity]]}
+		>
+			<div class="min-w-0 flex-1">
+				<p class={['font-display text-3xl leading-tight font-semibold', SEVERITY_INK[severity]]}>
+					{a.verdict.title}
+				</p>
+				<p class="mt-1 max-w-4xl">{a.verdict.text}</p>
+			</div>
+			<div class={['hidden w-56 shrink-0 sm:block', SEVERITY_INK[severity]]}>
+				<Postmark epoch={a.date?.epoch ?? null} offset={a.date?.offset ?? 0} />
+			</div>
 		</section>
 
 		<div class="mt-7">

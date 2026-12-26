@@ -2,10 +2,12 @@
 @import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/600.css';
+@import '@fontsource/barlow-condensed/600.css';
 
 @theme inline {
 	--font-sans: 'IBM Plex Sans Variable', 'Segoe UI', sans-serif;
 	--font-mono: 'IBM Plex Mono', Consolas, monospace;
+	--font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
 	--color-page: var(--page);
 	--color-sunken: var(--sunken);
 	--color-ink: var(--ink);
@@ -31,25 +33,34 @@
 	--color-info-ink: var(--info-ink);
 	--color-good: var(--good);
 	--color-good-ink: var(--good-ink);
+	--color-side: var(--side);
+	--color-side-ink: var(--side-ink);
+	--color-side-muted: var(--side-muted);
+	--color-side-line: var(--side-line);
+	--color-side-on: var(--side-on);
+	--color-side-on-ink: var(--side-on-ink);
 }
 
-/* Les quatre thèmes d'Ariane, valeurs reprises telles quelles. `--high`, `--name` (noms de champs) et `--stripe` sont propres à Cachet. */
+/*
+ * L'encre d'oblitération : le violet dit « Cachet » (menu, liens, fil) et rien d'autre.
+ * Rouge, orange, ambre, bleu et vert restent réservés aux niveaux des constats.
+ */
 :root,
 [data-theme='clair'] {
 	color-scheme: light;
-	--page: #f2f5f9;
-	--raised: #fbfcfe;
-	--sunken: #e6ebf1;
-	--ink: #171b24;
-	--heading: #1d5a99;
-	--muted: #535967;
-	--line: #c9d1dc;
-	--field: #7d8796;
-	--link: #2b5c84;
-	--accent: #a6402b;
-	--accent-hover: #863221;
-	--accent-contrast: #fdf8f6;
-	--accent-soft: #f6e2da;
+	--page: #f5f4f7;
+	--raised: #ffffff;
+	--sunken: #e9e7ee;
+	--ink: #1c1730;
+	--heading: #1c1730;
+	--muted: #575168;
+	--line: #d5d1df;
+	--field: #827b96;
+	--link: #43308f;
+	--accent: #43308f;
+	--accent-hover: #2e2166;
+	--accent-contrast: #ffffff;
+	--accent-soft: #e3ddf7;
 	--crit: #f6e2e0;
 	--crit-ink: #9b2f2f;
 	--high: #f8e6cd;
@@ -58,28 +69,35 @@
 	--mid-ink: #7a5000;
 	--low: #e3ecf3;
 	--low-ink: #2b5c84;
-	--info: #e6ebf1;
-	--info-ink: #535967;
+	--info: #e9e7ee;
+	--info-ink: #575168;
 	--good: #e1eee2;
 	--good-ink: #2f6a3e;
-	--name: #17406f;
-	--stripe: #e9eff5;
+	--name: #43308f;
+	--stripe: #f1eff5;
+	--side: #2e2166;
+	--side-ink: #ffffff;
+	--side-muted: #cfc7ee;
+	--side-line: #4b3c8c;
+	--side-on: #f5f4f7;
+	--side-on-ink: #1c1730;
+	--tint: url('/tint.svg');
 }
 [data-theme='sombre'] {
 	color-scheme: dark;
-	--page: #10141d;
-	--raised: #171c28;
-	--sunken: #0c0f16;
-	--ink: #c5cad4;
-	--heading: #6aa8f0;
-	--muted: #a3abba;
-	--line: #262d3b;
-	--field: #525a6b;
-	--link: #8ebde3;
-	--accent: #f2906f;
-	--accent-hover: #f7ab92;
-	--accent-contrast: #1d0c07;
-	--accent-soft: #3a221c;
+	--page: #131119;
+	--raised: #1b1824;
+	--sunken: #0d0b12;
+	--ink: #d3cfde;
+	--heading: #f1eff8;
+	--muted: #a9a3ba;
+	--line: #2f2a3e;
+	--field: #645d7a;
+	--link: #bbabff;
+	--accent: #b09cff;
+	--accent-hover: #c8baff;
+	--accent-contrast: #160f33;
+	--accent-soft: #30275a;
 	--crit: #331c21;
 	--crit-ink: #f1a3a3;
 	--high: #36260f;
@@ -88,12 +106,19 @@
 	--mid-ink: #e2bb69;
 	--low: #172433;
 	--low-ink: #8ebde3;
-	--info: #0c0f16;
-	--info-ink: #a3abba;
+	--info: #0d0b12;
+	--info-ink: #a9a3ba;
 	--good: #16271e;
 	--good-ink: #8fca9c;
-	--name: #9cc2ee;
-	--stripe: #202738;
+	--name: #c5b8ff;
+	--stripe: #221e2e;
+	--side: #221848;
+	--side-ink: #f1eff8;
+	--side-muted: #bdb3e0;
+	--side-line: #3a2e6c;
+	--side-on: #131119;
+	--side-on-ink: #f1eff8;
+	--tint: url('/tint.svg');
 }
 [data-theme='sepia'] {
 	color-scheme: light;
@@ -101,15 +126,15 @@
 	--raised: #fbfaf5;
 	--sunken: #e8e3d6;
 	--ink: #17150f;
-	--heading: #1d5a99;
+	--heading: #17150f;
 	--muted: #645e50;
 	--line: #d9d1bd;
 	--field: #8f8673;
-	--link: #3a5a76;
-	--accent: #9a3517;
-	--accent-hover: #7a2810;
+	--link: #54307c;
+	--accent: #54307c;
+	--accent-hover: #3f2260;
 	--accent-contrast: #fbfaf5;
-	--accent-soft: #efd8c4;
+	--accent-soft: #e2d6e4;
 	--crit: #f0d9c8;
 	--crit-ink: #973626;
 	--high: #f3dfba;
@@ -122,8 +147,15 @@
 	--info-ink: #645e50;
 	--good: #e3e4cc;
 	--good-ink: #4a6636;
-	--name: #17406f;
+	--name: #54307c;
 	--stripe: #eae5d8;
+	--side: #3b2456;
+	--side-ink: #fbfaf5;
+	--side-muted: #d8cbe0;
+	--side-line: #5b4278;
+	--side-on: #f2efe6;
+	--side-on-ink: #17150f;
+	--tint: url('/tint.svg');
 }
 [data-theme='contraste'] {
 	color-scheme: dark;
@@ -154,6 +186,13 @@
 	--good-ink: #7dff9a;
 	--name: #7fd4ff;
 	--stripe: #1c1c1c;
+	--side: #000000;
+	--side-ink: #ffffff;
+	--side-muted: #e0e0e0;
+	--side-line: #bfbfbf;
+	--side-on: #ffd60a;
+	--side-on-ink: #000000;
+	--tint: none;
 }
 
 @layer base {
@@ -180,6 +219,9 @@
 	h1,
 	h2 {
 		color: var(--heading);
+		font-family: var(--font-display);
+		font-weight: 600;
+		line-height: 1.1;
 		text-wrap: balance;
 	}
 	:root {
@@ -262,8 +304,10 @@
 }
 @utility title {
 	margin-bottom: 0.6rem;
-	font-size: 1.15rem;
-	font-weight: 650;
+	font-family: var(--font-display);
+	font-size: 1.5rem;
+	font-weight: 600;
+	line-height: 1.2;
 }
 @utility grid-table {
 	width: 100%;
@@ -279,6 +323,83 @@
 		color: var(--muted);
 		font-size: 0.85rem;
 		font-weight: 500;
+	}
+}
+
+@utility side {
+	background: var(--side) var(--tint);
+	color: var(--side-ink);
+	& :focus-visible {
+		outline-color: var(--side-ink);
+		outline-offset: -2px;
+	}
+}
+.postmark {
+	overflow: visible;
+	& text {
+		fill: currentColor;
+		stroke: none;
+		font-family: var(--font-display);
+		font-weight: 600;
+	}
+}
+
+/*
+ * Trois mouvements, un sens chacun : le cachet frappe, le fil se tire, le message voyage.
+ * Aucun ne déplace un élément relié : le fil mesure leur position (Linked.svelte).
+ */
+.press {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: press 0.34s 0.12s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+.cancel {
+	animation: trace 0.45s 0.4s ease-out backwards;
+}
+.thread {
+	animation: trace 0.32s ease-out backwards;
+}
+.courier {
+	opacity: 0;
+	animation: travel 1.8s 0.25s cubic-bezier(0.5, 0, 0.3, 1);
+}
+@keyframes press {
+	from {
+		opacity: 0;
+		transform: scale(1.45);
+	}
+	65% {
+		opacity: 1;
+		transform: scale(0.95);
+	}
+}
+@keyframes trace {
+	from {
+		stroke-dasharray: 0 1;
+	}
+	to {
+		stroke-dasharray: 1 0;
+	}
+}
+@keyframes travel {
+	from,
+	90% {
+		opacity: 1;
+	}
+	90% {
+		transform: translateX(var(--distance));
+	}
+	to {
+		opacity: 0;
+		transform: translateX(var(--distance));
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.press,
+	.cancel,
+	.thread,
+	.courier {
+		animation: none;
 	}
 }
 

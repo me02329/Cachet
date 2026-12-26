@@ -124,7 +124,7 @@
 					>
 						{groupTitle(g.group)}
 						<span class="text-sm font-normal text-muted">
-							{g.headers.length}, {technical ? 'masquer' : 'afficher'}
+							{g.headers.length}, {technical ? L('hide', 'masquer') : L('show', 'afficher')}
 						</span>
 					</button>
 				</h2>

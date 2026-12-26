@@ -19,8 +19,8 @@
 </script>
 
 <svelte:head><title>{L('Compare · Cachet', 'Comparer · Cachet')}</title></svelte:head>
-<h1 class="text-2xl font-semibold">{L('Compare two messages', 'Comparer deux messages')}</h1>
-<p class="mt-1 mb-5 max-w-2xl text-muted">
+<h1 class="text-4xl md:text-5xl">{L('Compare two messages', 'Comparer deux messages')}</h1>
+<p class="mt-3 mb-6 max-w-2xl text-muted">
 	{L(
 		'A genuine message from the same sender next to the doubtful one: the differences stand out.',
 		'Un message authentique du même expéditeur, face à celui qui paraît douteux : les écarts sautent aux yeux.'
@@ -48,7 +48,7 @@
 {#if left && right}
 	<section class="mt-10">
 		<div class="mb-3 flex flex-wrap items-center gap-3">
-			<h2 class="mr-auto text-lg font-semibold">
+			<h2 class="mr-auto text-2xl">
 				{L(
 					`${gaps} difference${gaps > 1 ? 's' : ''} out of ${rows.length} points`,
 					`${gaps} différence${gaps > 1 ? 's' : ''} sur ${rows.length} points`

@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { quit, status } from '#lib/ui/api.ts';
+	import Mark from '#lib/ui/Mark.svelte';
 	import { session } from '#lib/ui/session.svelte.ts';
 	import { Power } from '@lucide/svelte';
 	import { onMount, type Snippet } from 'svelte';
@@ -36,10 +37,10 @@
 		];
 	});
 	const item = (active: boolean) => [
-		'flex items-center px-4 py-2 whitespace-nowrap max-lg:border-b-3 lg:border-l-4',
+		'flex items-center px-4 py-2 whitespace-nowrap',
 		active
-			? 'border-accent bg-accent-soft font-semibold'
-			: 'border-transparent text-muted hover:bg-sunken hover:text-ink'
+			? 'bg-side-on font-semibold text-side-on-ink'
+			: 'text-side-muted hover:bg-side-line hover:text-side-ink'
 	];
 	async function openView(id: string) {
 		session.show(id);
@@ -88,14 +89,17 @@
 </a>
 <div class="lg:flex">
 	<header
-		class="no-print border-b border-line bg-raised lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0"
+		class="no-print side lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-side-line"
 	>
-		<a href="/" class="float-left flex items-center gap-2 px-4 py-3 text-lg font-semibold lg:py-5">
-			<img src="/icon.svg" alt="" width="30" height="30" /> Cachet
+		<a
+			href="/"
+			class="float-left flex items-center gap-3 px-4 py-3 font-display text-2xl font-semibold lg:py-6 lg:text-3xl"
+		>
+			<Mark /> Cachet
 		</a>
 		<nav
 			aria-label={L('Main', 'Principale')}
-			class="clear-both flex flex-wrap max-lg:border-t max-lg:border-line lg:flex-1 lg:flex-col lg:flex-nowrap"
+			class="clear-both flex flex-wrap max-lg:border-t max-lg:border-side-line lg:flex-1 lg:flex-col lg:flex-nowrap"
 		>
 			<ul class="flex max-w-full overflow-x-auto lg:flex-col lg:overflow-visible">
 				<li>
@@ -116,7 +120,7 @@
 							aria-current={active ? 'true' : undefined}
 							onclick={() => openView(id)}
 						>
-							{label}{#if n}<span class="ml-auto pl-2 text-sm font-normal text-muted">
+							{label}{#if n}<span class="ml-auto pl-2 text-sm font-normal">
 									{n}
 								</span>{/if}
 						</button>
@@ -124,7 +128,7 @@
 				{/each}
 			</ul>
 			<ul
-				class="flex max-w-full overflow-x-auto lg:mt-3 lg:flex-col lg:overflow-visible lg:border-t lg:border-line lg:pt-3"
+				class="flex max-w-full overflow-x-auto lg:mt-3 lg:flex-col lg:overflow-visible lg:border-t lg:border-side-line lg:pt-3"
 			>
 				{#each links as [href, label] (href)}
 					{const active = $derived(page.url.pathname === href)}
@@ -135,13 +139,13 @@
 			</ul>
 		</nav>
 		<div
-			class="absolute top-2 right-3 flex items-center gap-2 lg:static lg:border-t lg:border-line lg:px-4 lg:py-3"
+			class="absolute top-2 right-3 flex items-center gap-2 lg:static lg:border-t lg:border-side-line lg:px-4 lg:py-3"
 		>
 			<select
 				bind:value={theme}
 				onchange={chooseTheme}
 				aria-label={L('Theme', 'Thème')}
-				class="min-w-0 rounded-sm bg-raised py-1 text-sm lg:flex-1"
+				class="min-w-0 rounded-sm bg-side py-1 text-sm lg:flex-1"
 			>
 				{#each THEMES as [id, label] (id)}<option value={id}>{label}</option>{/each}
 			</select>
@@ -149,13 +153,13 @@
 				value={i18n.locale}
 				onchange={(e) => i18n.set(e.currentTarget.value as Locale)}
 				aria-label={L('Language', 'Langue')}
-				class="rounded-sm bg-raised py-1 text-sm"
+				class="rounded-sm bg-side py-1 text-sm"
 			>
 				<option value="en" lang="en">EN</option><option value="fr" lang="fr"> FR </option>
 			</select>
 			{#if session.app}
 				<button
-					class="quiet px-1"
+					class="quiet px-1 text-side-muted hover:text-side-ink"
 					onclick={stop}
 					aria-label={L('Quit the application', "Quitter l'application")}
 					title={L('Quit the application', "Quitter l'application")}

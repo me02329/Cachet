@@ -19,7 +19,7 @@
 
 <svelte:window onhashchange={sync} />
 <svelte:head><title>{L('Glossary · Cachet', 'Lexique · Cachet')}</title></svelte:head>
-<h1 class="mb-4 text-2xl font-semibold">{L('Glossary', 'Lexique')}</h1>
+<h1 class="mb-4 text-4xl md:text-5xl">{L('Glossary', 'Lexique')}</h1>
 <input
 	type="search"
 	bind:value={query}

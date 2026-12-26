@@ -89,10 +89,10 @@
 </script>
 
 <svelte:head><title>{L('Learn · Cachet', 'Comprendre · Cachet')}</title></svelte:head>
-<h1 class="text-2xl font-semibold">
+<h1 class="text-4xl md:text-5xl">
 	{L('Understanding authentication', "Comprendre l'authentification")}
 </h1>
-<p class="mt-1 mb-5 max-w-2xl text-muted">
+<p class="mt-3 mb-6 max-w-2xl text-muted">
 	{L(
 		'Three checks, one question each, and one shared limit: none of them judges the honesty of the sender.',
 		"Trois contrôles, une question chacun, et une limite commune : aucun ne juge l'honnêteté de l'expéditeur."

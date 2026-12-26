@@ -103,7 +103,7 @@
 						{:else}<Result
 								result="pass"
 								label={r.align === 'strict'
-									? 'Oui, identique'
+									? L('Yes, identical', 'Oui, identique')
 									: L('Yes, same organisation', 'Oui, même organisation')}
 							/>{/if}
 					</td>
