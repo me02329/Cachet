@@ -42,6 +42,7 @@ const TEXT: [string, string][] = [
 	['side-ink', 'side'],
 	['side-ink', 'side-hover'],
 	['side-muted', 'side'],
+	['side-muted', 'side-hover'],
 	['side-on-ink', 'side-on']
 ];
 
@@ -50,7 +51,7 @@ describe('thèmes', () => {
 		const names = Object.keys(themes).sort();
 		const boot = /\[('[^\]]+)\]\.indexOf/.exec(file('app.html'))![1]!;
 		expect(boot.match(/[a-z]+/g)!.sort()).toEqual(names);
-		const menu = /const THEMES = [^]*?as const/.exec(file('routes/+layout.svelte'))![0];
+		const menu = /const themes = [^]*?as const/.exec(file('lib/ui/workspace.svelte.ts'))![0];
 		expect([...menu.matchAll(/\['([a-z]+)'/g)].map((m) => m[1]!).sort()).toEqual(
 			[...names, 'systeme'].sort()
 		);

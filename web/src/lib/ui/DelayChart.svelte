@@ -2,9 +2,11 @@
 	import { L } from '#lib/i18n.svelte.ts';
 	import { formatDate, formatDuration } from '#lib/core/date.ts';
 	import type { Hop } from '#lib/core/received.ts';
+	import { measure } from './measure.ts';
 
 	let { hops }: { hops: Hop[] } = $props();
 	let width = $state(640);
+	const watchWidth = measure((w) => (width = w));
 	let hover = $state<number | null>(null);
 
 	const rows = $derived(hops.filter((h) => h.delay !== null));
@@ -33,7 +35,7 @@
 </script>
 
 {#if rows.length}
-	<div bind:clientWidth={width} class="min-w-0">
+	<div {@attach watchWidth} class="min-w-0">
 		<svg
 			{width}
 			{height}
@@ -57,7 +59,6 @@
 				<g
 					role="img"
 					tabindex="0"
-					data-src={r.header.index}
 					aria-label={L(
 						`Hop ${r.n}, ${r.by ?? 'unknown server'}: ${formatDuration(r.delay!)}`,
 						`Saut ${r.n}, ${r.by ?? 'serveur inconnu'} : ${formatDuration(r.delay!)}`

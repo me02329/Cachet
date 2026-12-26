@@ -49,13 +49,41 @@ function bodyOffset(bytes: Uint8Array): number {
 	return -1;
 }
 
+/** Des accents non encodés, hors UTF-8 : chaque ligne est lue dans le jeu annoncé, sinon Windows-1252. */
+function decodeHead(bytes: Uint8Array): string {
+	const text = new TextDecoder('utf-8').decode(bytes);
+	if (!text.includes('\uFFFD')) return text;
+	const strict = new TextDecoder('utf-8', { fatal: true });
+	let legacy = new TextDecoder('windows-1252');
+	try {
+		const said = /charset\s*=\s*"?([\w-]+)|=\?([\w-]+)\?[bq]\?/i.exec(text);
+		const name = (said?.[1] ?? said?.[2] ?? '').toLowerCase();
+		if (name && !/^(utf-?8|us-ascii)$/.test(name)) legacy = new TextDecoder(name);
+	} catch {
+		/* jeu de caractères inconnu */
+	}
+	const out: string[] = [];
+	for (let start = 0; start < bytes.length;) {
+		const nl = bytes.indexOf(10, start);
+		const end = nl < 0 ? bytes.length : nl + 1;
+		const line = bytes.subarray(start, end);
+		try {
+			out.push(strict.decode(line));
+		} catch {
+			out.push(legacy.decode(line));
+		}
+		start = end;
+	}
+	return out.join('');
+}
+
 export function parseMessage(input: string | Uint8Array): Message {
 	const exact = typeof input !== 'string';
 	const pasted = exact ? null : intake(input);
 	const bytes = exact ? input : new TextEncoder().encode(pasted!.text);
 	const offset = bodyOffset(bytes);
 	const headEnd = offset < 0 ? bytes.length : offset;
-	let head = new TextDecoder('utf-8').decode(bytes.subarray(0, headEnd));
+	let head = decodeHead(bytes.subarray(0, headEnd));
 	const truncated = head.length > MAX_HEADER_CHARS;
 	if (truncated) head = head.slice(0, MAX_HEADER_CHARS);
 

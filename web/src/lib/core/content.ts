@@ -4,6 +4,7 @@ import { isIp, orgDomain } from './domain';
 import { parseMessage, type Header, type Message } from './headers';
 import { hiddenUrl } from './hidden';
 import { readPressure, type Signal } from './pressure';
+import { findPgp, smimeOf, type Protection } from './protection';
 import { decodeWords } from './rfc2047';
 
 export interface Link {
@@ -26,6 +27,8 @@ export interface Attachment {
 	type: string;
 	bytes: Uint8Array;
 	risk: 'executable' | 'html' | 'archive' | '';
+	/** Courriel joint à celui-ci : il s'analyse à part. */
+	message: boolean;
 	/** Double extension ou caractère invisible dans le nom. */
 	disguised: boolean;
 }
@@ -37,6 +40,8 @@ export interface Content {
 	remoteImages: string[];
 	/** Argent, compte, urgence, secret : au plus un passage de chaque. */
 	pressure: Signal[];
+	/** Signature ou chiffrement PGP et S/MIME. */
+	protection: Protection[];
 }
 
 const EXEC =
@@ -225,11 +230,60 @@ function splitParts(body: Uint8Array, boundary: string): Uint8Array[] {
 	return parts;
 }
 
+/** Fichiers glissés dans le texte (uuencode), usage ancien encore employé pour passer les filtres. */
+function readUuencoded(text: string, add: (name: string, bytes: Uint8Array) => void) {
+	for (const m of text.matchAll(/^begin [0-7]{3,4} (\S.*)\r?\n([^]*?)^end\s*$/gm)) {
+		const out: number[] = [];
+		for (const line of m[2]!.split(/\r?\n/)) {
+			const size = (line.charCodeAt(0) - 32) & 63;
+			if (!line || !size) continue;
+			const v = [...line.slice(1)].map((c) => (c.charCodeAt(0) - 32) & 63);
+			const row: number[] = [];
+			for (let i = 0; i < v.length; i += 4) {
+				const [a = 0, b = 0, c = 0, d = 0] = v.slice(i, i + 4);
+				row.push((a << 2) | (b >> 4), ((b & 15) << 4) | (c >> 2), ((c & 3) << 6) | d);
+			}
+			for (const x of row.slice(0, size)) out.push(x);
+		}
+		add(m[1]!.trim(), Uint8Array.from(out));
+	}
+}
+
 export function readContent(message: Message): Content | null {
 	if (!message.body) return null;
-	const out: Content = { links: [], attachments: [], forms: false, remoteImages: [], pressure: [] };
+	const out: Content = {
+		links: [],
+		attachments: [],
+		forms: false,
+		remoteImages: [],
+		pressure: [],
+		protection: []
+	};
 	let read = '';
 	let budget = MAX_PARTS;
+	const attach = (name: string, type: string, bytes: Uint8Array, inner: boolean) => {
+		const message = inner || (/\.eml$/i.test(name) && !type.startsWith('multipart/'));
+		const subject =
+			message && !name
+				? (parseMessage(bytes).headers.find((h) => h.key === 'subject')?.decoded ?? '')
+				: '';
+		const clean = name.trim() || subject || L('(unnamed)', '(sans nom)');
+		out.attachments.push({
+			name: clean,
+			type,
+			bytes,
+			message,
+			risk: EXEC.test(clean)
+				? 'executable'
+				: /\.(s?html?|xhtml|svg|mht(ml)?)$/i.test(clean) || type === 'text/html'
+					? 'html'
+					: ARCHIVE.test(clean)
+						? 'archive'
+						: '',
+			disguised:
+				HIDDEN.test(clean) || (FAKE.test(clean) && EXEC.test(clean)) || /\s{5,}\.\w+$/.test(clean)
+		});
+	};
 	const walk = (headers: Header[], body: Uint8Array, depth: number) => {
 		if (depth > 12 || budget-- <= 0) return;
 		const value = (name: string) => headers.find((h) => h.key === name)?.value ?? '';
@@ -248,24 +302,20 @@ export function readContent(message: Message): Content | null {
 		const disposition = value('content-disposition');
 		const name = param(disposition, 'filename') || param(contentType, 'name');
 		const bytes = decodeTransfer(body, value('content-transfer-encoding'));
-		if (name || /^\s*attachment/i.test(disposition) || !/^(text|multipart|message)\//.test(type)) {
-			const clean = name.trim() || L('(unnamed)', '(sans nom)');
-			out.attachments.push({
-				name: clean,
-				type,
-				bytes,
-				risk: EXEC.test(clean)
-					? 'executable'
-					: /\.(s?html?|xhtml|svg|mht(ml)?)$/i.test(clean) || type === 'text/html'
-						? 'html'
-						: ARCHIVE.test(clean)
-							? 'archive'
-							: '',
-				disguised:
-					HIDDEN.test(clean) || (FAKE.test(clean) && EXEC.test(clean)) || /\s{5,}\.\w+$/.test(clean)
-			});
-			return;
-		}
+		const smime = smimeOf(type, param(contentType, 'smime-type'));
+		if (smime) out.protection.push(smime);
+		if (/^application\/pgp-(signature|keys)$/.test(type) || /\.(asc|pgp|gpg)$/i.test(name))
+			out.protection.push(...findPgp(toBinary(bytes)));
+		// Parties de service d'un message signé ou chiffré : déjà annoncées, ce ne sont pas des fichiers.
+		if (!name && (smime?.what === 'signed' || /^application\/pgp-/.test(type))) return;
+		const inner = type === 'message/rfc822' || type === 'message/global';
+		if (
+			name ||
+			inner ||
+			/^\s*attachment/i.test(disposition) ||
+			!/^(text|multipart|message)\//.test(type)
+		)
+			return attach(name, type, bytes, inner);
 		if (!type.startsWith('text/')) return;
 		let text: string;
 		try {
@@ -273,6 +323,8 @@ export function readContent(message: Message): Content | null {
 		} catch {
 			text = new TextDecoder().decode(bytes);
 		}
+		out.protection.push(...findPgp(type === 'text/html' ? visibleText(text) : text));
+		readUuencoded(text, (n, b) => attach(n, 'uuencode', b, false));
 		if (read.length < 100_000) read += `${type === 'text/html' ? visibleText(text) : text}\n`;
 		if (type === 'text/html') scanHtml(text, out);
 		else

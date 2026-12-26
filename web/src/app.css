@@ -1,8 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/ibm-plex-sans';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/600.css';
-@import '@fontsource/barlow-condensed/600.css';
+@import './fonts.css';
 
 @theme inline {
 	--font-sans: 'IBM Plex Sans Variable', 'Segoe UI', sans-serif;
@@ -21,6 +18,7 @@
 	--color-heading: var(--heading);
 	--color-accent: var(--accent);
 	--color-accent-soft: var(--accent-soft);
+	--color-accent-contrast: var(--accent-contrast);
 	--color-crit: var(--crit);
 	--color-crit-ink: var(--crit-ink);
 	--color-high: var(--high);
@@ -43,7 +41,7 @@
 }
 
 /*
- * L'encre d'oblitération : le violet dit « Cachet » (menu, liens, fil) et rien d'autre.
+ * L'encre d'oblitération : le violet dit « Cachet » (logo, liens, fil) et rien d'autre.
  * Rouge, orange, ambre, bleu et vert restent réservés aux niveaux des constats.
  */
 :root,
@@ -76,14 +74,13 @@
 	--good-ink: #2f6a3e;
 	--name: #43308f;
 	--stripe: #f1eff5;
-	--side: #2e2166;
-	--side-ink: #ffffff;
-	--side-muted: #cfc7ee;
-	--side-line: #4b3c8c;
-	--side-hover: #4b3c8c;
+	--side: #e2dcf2;
+	--side-ink: #1c1730;
+	--side-muted: #4b4461;
+	--side-line: #c5bce0;
+	--side-hover: #d2c9ec;
 	--side-on: #f5f4f7;
 	--side-on-ink: #1c1730;
-	--tint: url('./tint.svg');
 }
 [data-theme='sombre'] {
 	color-scheme: dark;
@@ -114,14 +111,13 @@
 	--good-ink: #8fca9c;
 	--name: #c5b8ff;
 	--stripe: #221e2e;
-	--side: #221848;
+	--side: #0a080f;
 	--side-ink: #f1eff8;
-	--side-muted: #bdb3e0;
-	--side-line: #3a2e6c;
-	--side-hover: #3a2e6c;
+	--side-muted: #b5aec8;
+	--side-line: #362f4a;
+	--side-hover: #241f33;
 	--side-on: #131119;
 	--side-on-ink: #f1eff8;
-	--tint: url('./tint.svg');
 }
 [data-theme='sepia'] {
 	color-scheme: light;
@@ -152,14 +148,13 @@
 	--good-ink: #4a6636;
 	--name: #54307c;
 	--stripe: #eae5d8;
-	--side: #3b2456;
-	--side-ink: #fbfaf5;
-	--side-muted: #d8cbe0;
-	--side-line: #5b4278;
-	--side-hover: #5b4278;
+	--side: #ddd4bf;
+	--side-ink: #17150f;
+	--side-muted: #524c3f;
+	--side-line: #bfb396;
+	--side-hover: #d0c5ab;
 	--side-on: #f2efe6;
 	--side-on-ink: #17150f;
-	--tint: url('./tint.svg');
 }
 [data-theme='contraste'] {
 	color-scheme: dark;
@@ -197,7 +192,6 @@
 	--side-hover: #333333;
 	--side-on: #ffd60a;
 	--side-on-ink: #000000;
-	--tint: none;
 }
 
 @layer base {
@@ -231,13 +225,6 @@
 	}
 	:root {
 		scrollbar-color: var(--field) var(--sunken);
-	}
-	/* Élément relié à son en-tête par le fil (Linked.svelte). */
-	[data-on] {
-		background: var(--accent-soft);
-	}
-	[data-on] circle {
-		stroke: var(--accent);
 	}
 	svg text {
 		fill: var(--ink);
@@ -332,7 +319,7 @@
 }
 
 @utility side {
-	background: var(--side) var(--tint);
+	background: var(--side);
 	color: var(--side-ink);
 	& :focus-visible {
 		outline-color: var(--side-ink);
@@ -363,10 +350,41 @@
 	}
 }
 
-/*
- * Trois mouvements, un sens chacun : le cachet frappe, le fil se tire, le message voyage.
- * Aucun ne déplace un élément relié : le fil mesure leur position (Linked.svelte).
- */
+/* Élément dont la preuve est ouverte (Linked.svelte). Hors couche : passe devant le survol. */
+[data-on] {
+	background: var(--accent-soft);
+}
+.menu {
+	& a,
+	& button {
+		display: block;
+		width: 100%;
+		border-radius: 0.25rem;
+		padding: 0.4rem 0.65rem;
+		text-align: left;
+		font-size: 0.95rem;
+		&:hover,
+		&[aria-current] {
+			background: var(--accent-soft);
+		}
+	}
+	& :focus-visible {
+		outline-color: var(--accent);
+	}
+}
+.tabs {
+	scrollbar-width: none;
+}
+
+/* Deux mouvements, un sens chacun : le cachet frappe, le fil se tire. */
+.arrive {
+	animation: arrive 0.28s ease-out;
+}
+@keyframes arrive {
+	from {
+		transform: translateY(8px);
+	}
+}
 .press {
 	transform-box: fill-box;
 	transform-origin: center;
@@ -377,10 +395,6 @@
 }
 .thread {
 	animation: trace 0.32s ease-out backwards;
-}
-.courier {
-	opacity: 0;
-	animation: travel 1.8s 0.25s cubic-bezier(0.5, 0, 0.3, 1);
 }
 @keyframes press {
 	from {
@@ -400,30 +414,29 @@
 		stroke-dasharray: 1 0;
 	}
 }
-@keyframes travel {
-	from,
-	90% {
-		opacity: 1;
-	}
-	90% {
-		transform: translateX(var(--distance));
-	}
-	to {
-		opacity: 0;
-		transform: translateX(var(--distance));
-	}
-}
 @media (prefers-reduced-motion: reduce) {
+	.arrive,
 	.press,
 	.cancel,
-	.thread,
-	.courier {
+	.thread {
 		animation: none;
 	}
 }
 
 @media print {
 	.no-print {
+		display: none !important;
+	}
+	/* Les panneaux défilent à l'écran ; sur papier, celui qui est actif s'étale en entier. */
+	.app,
+	.panes,
+	[data-pane],
+	[data-scroller] {
+		display: block !important;
+		height: auto !important;
+		overflow: visible !important;
+	}
+	[data-pane].print\:hidden {
 		display: none !important;
 	}
 }

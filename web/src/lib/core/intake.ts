@@ -243,6 +243,8 @@ export function intake(source: string): Intake {
 	] as const) {
 		const table = /^\s*\d+\s*\t\s*[A-Za-z][\w-]*\s*\t/;
 		if (lines.filter((l) => table.test(l)).length >= 3) break;
+		// La source commence par un champ : les « > » plus bas sont des citations du corps.
+		if (knownField(lines.find((l) => l.trim()) ?? '')) break;
 		const stripped = stripPrefix(lines, prefix);
 		if (stripped) {
 			lines = stripped;
@@ -312,6 +314,23 @@ export function looksRaw(bytes: Uint8Array): boolean {
 	const line = text.split(/\r\n|\n|\r/).find((l) => l.trim()) ?? '';
 	return MBOX.test(line) || fieldName(line) !== null;
 }
+/** Un message par élément : archive mbox découpée, fichier d'Apple Mail débarrassé de son enrobage. */
+export function splitMessages(bytes: Uint8Array): Uint8Array[] {
+	const start = new TextDecoder('latin1').decode(bytes.subarray(0, 400));
+	// .emlx : la première ligne donne la taille du message, un bloc XML le suit.
+	const apple = /^(\d{1,9})\s*\n(?=[!-9;-~]+:)/.exec(start);
+	if (apple) return [bytes.subarray(apple[0].length, apple[0].length + Number(apple[1]))];
+	if (!/^From \S.*\d{2}:\d{2}/.test(start)) return [bytes];
+	const cuts = [0];
+	for (let i = bytes.indexOf(10); i >= 0; i = bytes.indexOf(10, i + 1)) {
+		// « From » après une ligne vide, suivi d'une date puis d'un champ.
+		if (bytes[i + 1] !== 70 || bytes[i + 2] !== 114 || bytes[i + 5] !== 32) continue;
+		if (bytes[i - 1] !== 10 && !(bytes[i - 1] === 13 && bytes[i - 2] === 10)) continue;
+		const line = new TextDecoder('latin1').decode(bytes.subarray(i + 1, i + 600));
+		if (/^From \S[^\n]*\d{1,2}:\d{2}[^\n]*\n>?[!-9;-~]+( |:)/.test(line)) cuts.push(i + 1);
+	}
+	return cuts.map((c, k) => bytes.subarray(c, cuts[k + 1]));
+}
 export function decodeText(bytes: Uint8Array): string {
 	const utf16 =
 		bytes[0] === 0xff && bytes[1] === 0xfe
@@ -333,6 +352,11 @@ export function whyEmpty(source: string): string | null {
 		return L(
 			'These are the lines of a forwarded message, not its headers. Open the original message and display its source.',
 			"Ce sont les lignes d'un message transféré, pas ses en-têtes. Ouvrir le message d'origine et afficher sa source."
+		);
+	if (/^-----BEGIN PGP /m.test(source))
+		return L(
+			'This is only the PGP block, without the headers of the message. Open the message and display its full source.',
+			"C'est seulement le bloc PGP, sans les en-têtes du message. Ouvrir le message et afficher sa source complète."
 		);
 	if (head.some((l) => fieldName(l) !== null)) return null;
 	return L(

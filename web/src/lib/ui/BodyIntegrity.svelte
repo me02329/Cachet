@@ -2,7 +2,11 @@
 	import { i18n, L } from '#lib/i18n.svelte.ts';
 	import type { Analysis } from '#lib/core/analyze.ts';
 	import { checkBody, type BodyCheck } from '#lib/core/dkim.ts';
+	import ProofBelow from './ProofBelow.svelte';
+	import Source from './Source.svelte';
+	import { useTab } from './workspace.svelte.ts';
 
+	const tab = useTab();
 	let { a }: { a: Analysis } = $props();
 	let bodies = $state.raw<BodyCheck[]>([]);
 	const signatures = $derived(a.auth.signatures.filter((s) => s.domain));
@@ -22,11 +26,15 @@
 </script>
 
 {#if signatures.length}
-	<h2 class="mt-10 title">{L('Body integrity', 'Intégrité du corps')}</h2>
-	<ul class="grid gap-2">
+	<h3 class="mt-9 title">{L('Body integrity', 'Intégrité du corps')}</h3>
+	<ul class="border-t border-line">
 		{#each signatures as s, i (i)}
 			{const b = $derived(bodies[i])}
-			<li class="border-b border-line px-3 py-2" data-src={s.header.index} data-mark="bh=">
+			<li
+				class="cursor-pointer border-b border-line px-3 py-3 hover:bg-stripe"
+				data-item="body{i}"
+				data-on={tab.on(`body${i}`)}
+			>
 				<p class="flex flex-wrap items-center gap-2">
 					<span class="code">{s.domain}</span>
 					{#if b?.state === 'ok'}<span class="font-semibold text-good-ink">
@@ -52,6 +60,8 @@
 							'Le contenu a changé après la signature : bandeau ajouté, liste de diffusion ou altération.'
 						)}{/if}
 				</p>
+				<Source proof={{ key: `body${i}`, rows: [s.header.index], mark: 'bh=' }} />
+				<ProofBelow id="body{i}" />
 			</li>
 		{/each}
 	</ul>

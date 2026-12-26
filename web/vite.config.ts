@@ -36,7 +36,7 @@ export default defineConfig({
 			// Un seul fichier HTML, ouvert sans serveur : tout est intégré, les pages passent par le #.
 			output: { bundleStrategy: 'inline' },
 			router: { type: 'hash' },
-			// Les en-têtes collés sont privés et hostiles : aucune origine externe n'est joignable.
+			// Les en-têtes collés sont privés et hostiles : aucune autre origine n'est joignable.
 			csp: {
 				mode: 'hash',
 				directives: {
@@ -46,7 +46,8 @@ export default defineConfig({
 					'style-src-attr': ['unsafe-hashes', ...announcerHashes],
 					'img-src': ['data:'],
 					'font-src': ['data:'],
-					'connect-src': ['none'],
+					// DNS sur demande ; « self » : Cachet.exe, quand c'est lui qui sert la page.
+					'connect-src': ['self', 'https://cloudflare-dns.com', 'https://dns.google'],
 					'base-uri': ['none'],
 					'form-action': ['none']
 				}

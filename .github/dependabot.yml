@@ -1,5 +1,6 @@
 version: 2
-# One monthly PR for minor and patch versions; one PR per major version.
+# One monthly PR for minor and patch versions, merged on its own once the tests pass
+# (dependabot-auto-merge.yml); one PR per major version, to be reviewed by hand.
 # tldts embeds the Public Suffix List: without updates, recent domains are split incorrectly.
 updates:
   - package-ecosystem: npm
@@ -13,6 +14,16 @@ updates:
       # Types follow the Node version used in CI.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # svelte-check only supports TypeScript 7 as an experiment.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+  - package-ecosystem: cargo
+    directory: /app
+    schedule: { interval: monthly }
+    groups:
+      cargo:
+        patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

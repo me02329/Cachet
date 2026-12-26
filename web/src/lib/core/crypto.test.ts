@@ -1,21 +1,37 @@
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { parseDkim } from './authres';
-import { canonicalBody, checkBody } from './dkim';
+import { canonicalBody, canonicalHeader, checkBody, checkSignature, signedData } from './dkim';
+import { discoverDmarc, evaluateSpf, inCidr, type Resolver } from './dns';
 import { all, parseMessage } from './headers';
 import { headersFromMsg, isMsg } from './msg';
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 
-/** Message portant l'empreinte de son corps, comme la pose un serveur, puis modifié ou non. */
-function signed(c: string, tamper = (s: string) => s) {
+/** Signe un message comme le ferait un serveur, puis renvoie ses octets et l'enregistrement DNS. */
+function signed(kind: 'rsa' | 'ed25519', c: string, tamper = (s: string) => s) {
+	const { privateKey, publicKey } =
+		kind === 'rsa'
+			? generateKeyPairSync('rsa', { modulusLength: 2048 })
+			: generateKeyPairSync('ed25519');
 	const body = 'Bonjour  Paul, \r\n\r\nÀ bientôt.\r\n\r\n\r\n';
 	const bh = createHash('sha256')
-		.update(canonicalBody(bytes(body), c.split('/')[1] ?? 'simple'), 'latin1')
+		.update(canonicalBody(bytes(body), c.split('/')[1]!), 'latin1')
 		.digest('base64');
-	const field = `DKIM-Signature: v=1; a=rsa-sha256; c=${c}; d=a.example; s=k;\r\n\th=from; bh=${bh};\r\n\tb=AAAA`;
-	const message = parseMessage(bytes(tamper(`${field}\r\nFrom: ana@a.example\r\n\r\n${body}`)));
-	return { message, sig: parseDkim(all(message, 'dkim-signature')[0]!) };
+	const head = 'From: Ana  <ana@a.example>\r\nSubject: Un\r\n  sujet\r\nTo: x@b.example\r\n';
+	const field = `DKIM-Signature: v=1; a=${kind}-sha256; c=${c}; d=a.example; s=k;\r\n\th=from:subject:subject:to; bh=${bh};\r\n\tb=`;
+	const draft = parseMessage(bytes(`${field}\r\n${head}\r\n${body}`));
+	const data = Buffer.from(signedData(draft.headers, parseDkim(all(draft, 'dkim-signature')[0]!)));
+	const b =
+		kind === 'rsa'
+			? sign('sha256', data, privateKey)
+			: sign(null, createHash('sha256').update(data).digest(), privateKey);
+	const der = publicKey.export({ type: 'spki', format: 'der' });
+	const record = `v=DKIM1; k=${kind}; p=${(kind === 'rsa' ? der : der.subarray(-32)).toString('base64')}`;
+	const message = parseMessage(
+		bytes(tamper(`${field}${b.toString('base64')}\r\n${head}\r\n${body}`))
+	);
+	return { message, record, sig: parseDkim(all(message, 'dkim-signature')[0]!) };
 }
 
 describe('DKIM', () => {
@@ -23,20 +39,111 @@ describe('DKIM', () => {
 		const body = bytes(' C \r\nD \t E\r\n\r\n\r\n');
 		expect(canonicalBody(body, 'relaxed')).toBe(' C\r\nD E\r\n');
 		expect(canonicalBody(body, 'simple')).toBe(' C \r\nD \t E\r\n');
+		expect(canonicalHeader('A: X', 'relaxed')).toBe('a:X');
+		expect(canonicalHeader('B : Y\t\r\n\tZ  ', 'relaxed')).toBe('b:Y Z');
 		expect(canonicalBody(bytes(''), 'simple')).toBe('\r\n');
 		expect(canonicalBody(bytes(''), 'relaxed')).toBe('');
 	});
-	it.each(['relaxed/relaxed', 'simple/simple', 'relaxed'])('corps intact, %s', async (c) => {
-		const { message, sig } = signed(c);
+	it.each([
+		['rsa', 'relaxed/relaxed'],
+		['rsa', 'simple/simple'],
+		['ed25519', 'relaxed/simple']
+	] as const)('vérifie une vraie signature %s %s', async (kind, c) => {
+		const { message, record, sig } = signed(kind, c);
 		expect((await checkBody(message, sig)).state).toBe('ok');
+		expect((await checkSignature(message.headers, sig, record)).state).toBe('valid');
 	});
-	it('détecte un corps modifié', async () => {
-		const { message, sig } = signed('relaxed/relaxed', (s) => s.replace('Bonjour', 'Virement'));
-		expect((await checkBody(message, sig)).state).toBe('different');
+	it('détecte un corps ou un en-tête modifié', async () => {
+		const b = signed('rsa', 'relaxed/relaxed', (s) => s.replace('Bonjour', 'Virement'));
+		expect((await checkBody(b.message, b.sig)).state).toBe('different');
+		expect((await checkSignature(b.message.headers, b.sig, b.record)).state).toBe('valid');
+		const h = signed('rsa', 'relaxed/relaxed', (s) => s.replace('ana@a', 'eva@a'));
+		expect((await checkSignature(h.message.headers, h.sig, h.record)).state).toBe('invalid');
+		// « subject » est signé deux fois : un second Subject ajouté casse la signature.
+		const d = signed('rsa', 'relaxed/relaxed', (s) => s.replace('To:', 'Subject: ajout\r\nTo:'));
+		expect((await checkSignature(d.message.headers, d.sig, d.record)).state).toBe('invalid');
 	});
-	it('ne conclut pas sur un message collé', async () => {
-		const { sig } = signed('relaxed/relaxed');
+	it('clé révoquée, illisible, ou message collé', async () => {
+		const { message, sig } = signed('rsa', 'relaxed/relaxed');
+		expect((await checkSignature(message.headers, sig, 'v=DKIM1; p=')).state).toBe('unverifiable');
+		expect((await checkSignature(message.headers, sig, 'v=DKIM1; p=AAAA')).state).toBe(
+			'unverifiable'
+		);
 		expect((await checkBody(parseMessage('A: b\n\ncorps'), sig)).state).toBe('unverifiable');
+	});
+});
+
+const zone =
+	(z: Record<string, string[]>): Resolver =>
+	async (name, type) => {
+		if (name === 'panne.example') throw new Error('DNS');
+		return z[`${type} ${name}`] ?? [];
+	};
+
+describe('SPF', () => {
+	const z = zone({
+		'TXT a.example': ['autre', 'v=spf1 ip4:192.0.2.0/24 ip6:2001:db8::/32 include:p.example -all'],
+		'TXT p.example': ['v=spf1 a:h.example/28 mx ?all'],
+		'A h.example': ['198.51.100.17'],
+		'MX p.example': ['10 m.example'],
+		'A m.example': ['203.0.113.7'],
+		'TXT r.example': ['v=spf1 redirect=a.example'],
+		'TXT boucle.example': ['v=spf1 include:boucle.example -all'],
+		'TXT deux.example': ['v=spf1 -all', 'v=spf1 +all'],
+		'TXT faux.example': ['v=spf1 ipv4:1.2.3.4 -all'],
+		'TXT vide.example': ['v=spf1 include:absent.example ~all'],
+		'TXT macro.example': ['v=spf1 exists:%{ir}.%{l}.ok.example ~all'],
+		'A 4.2.0.192.ana.ok.example': ['127.0.0.2']
+	});
+	it.each([
+		['192.0.2.4', 'a.example', 'pass'],
+		['2001:db8::9', 'a.example', 'pass'],
+		['198.51.100.20', 'a.example', 'pass'],
+		['203.0.113.7', 'a.example', 'pass'],
+		['203.0.113.8', 'a.example', 'fail'],
+		['203.0.113.8', 'r.example', 'fail'],
+		['192.0.2.4', 'absent.example', 'none'],
+		['192.0.2.4', 'boucle.example', 'permerror'],
+		['192.0.2.4', 'deux.example', 'permerror'],
+		['192.0.2.4', 'faux.example', 'permerror'],
+		['192.0.2.4', 'vide.example', 'permerror'],
+		['192.0.2.4', 'panne.example', 'temperror'],
+		['192.0.2.4', 'macro.example', 'pass'],
+		['192.0.2.5', 'macro.example', 'softfail']
+	])('%s pour %s : %s', async (ip, domain, result) => {
+		expect((await evaluateSpf(ip, domain, `ana@${domain}`, z)).result).toBe(result);
+	});
+	it('compare les plages', () => {
+		expect(inCidr('10.0.0.1', '10.0.0.0', 8)).toBe(true);
+		expect(inCidr('10.0.0.1', '2001:db8::', 8)).toBe(false);
+		expect(inCidr('::ffff:10.0.0.1', '10.0.0.1', null)).toBe(true);
+		expect(inCidr('1.2.3.4', '1.2.3.4', 99)).toBe(false);
+	});
+});
+
+describe('DMARC, remontée d’arbre RFC 9989', () => {
+	it('domaine propre, puis organisationnel avec sp=', async () => {
+		const r = zone({ 'TXT _dmarc.a.example': ['v=DMARC1; p=reject; sp=quarantine'] });
+		expect(await discoverDmarc('a.example', r)).toMatchObject({
+			policy: 'reject',
+			foundAt: 'a.example'
+		});
+		expect(await discoverDmarc('x.y.a.example', r)).toMatchObject({
+			policy: 'quarantine',
+			organizational: 'a.example'
+		});
+		expect(await discoverDmarc('rien.example', r)).toMatchObject({ record: '', policy: '' });
+	});
+	it('psd=n arrête la remontée, huit requêtes au plus', async () => {
+		const r = zone({
+			'TXT _dmarc.b.a.example': ['v=DMARC1; p=none; psd=n'],
+			'TXT _dmarc.a.example': ['v=DMARC1; p=reject']
+		});
+		expect(await discoverDmarc('x.b.a.example', r)).toMatchObject({
+			organizational: 'b.a.example',
+			policy: 'none'
+		});
+		expect((await discoverDmarc(`${'a.'.repeat(20)}example`, r)).queried).toHaveLength(8);
 	});
 });
 

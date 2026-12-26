@@ -8,6 +8,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  # Automatic merges do not start this workflow: the page catches up here, after the monthly updates.
+  schedule:
+    - cron: '0 6 5 * *'
   workflow_dispatch:
 
 permissions:
@@ -75,6 +78,45 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:e2e -- --project=${{ matrix.browser }}
 
+  windows:
+    name: Windows program
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The program carries the page that was checked, not another build.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cachet
+          path: dist
+      - run: |
+          New-Item -ItemType Directory -Force web/build | Out-Null
+          Copy-Item dist/Cachet.html web/build/index.html
+      - run: cargo test --locked
+        working-directory: app
+      - run: cargo build --release --locked
+        working-directory: app
+      - run: Copy-Item app/target/release/cachet.exe dist/Cachet.exe
+      - run: npx --yes npm@11 ci
+        working-directory: web
+      - run: npx playwright install chromium
+        working-directory: web
+      - run: npm run test:e2e -- windows --project=chromium
+        working-directory: web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cachet-exe
+          path: dist/Cachet.exe
+          if-no-files-found: error
+
   pages:
     name: Deploy page
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !github.event.repository.private
@@ -104,7 +146,7 @@ jobs:
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: e2e
+    needs: [e2e, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -113,9 +155,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cachet
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cachet-exe
       - run: |
-          sha256sum Cachet.html > Cachet.html.sha256
-          gh release create "$GITHUB_REF_NAME" Cachet.html Cachet.html.sha256 \
+          sha256sum Cachet.html Cachet.exe > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" Cachet.html Cachet.exe SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -5,84 +5,99 @@
   </picture>
 </p>
 
-<p align="center">An email header reader in a single HTML page.</p>
+<h3 align="center">Paste an email header. See who really sent it.</h3>
 
 <p align="center">
   <a href="https://me02329.github.io/Cachet/"><strong>Open Cachet</strong></a> ·
-  <a href="#getting-started">Getting started</a> ·
-  <a href="#what-cachet-shows">Features</a> ·
+  <a href="https://github.com/me02329/Cachet/releases/latest">Download</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#limits">Limits</a> ·
   <a href="#development">Development</a>
 </p>
 
-Does an email look suspicious? Paste its headers: Cachet explains where it came from, which servers it crossed and what is wrong with it. Each finding is tied to the header that proves it, with the harmless explanation when there is one. The analysis runs in your browser, and the message is not sent anywhere.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/findings-dark.png">
-  <img src="docs/findings-light.png" alt="Findings view: a fake supplier, with the DMARC failure linked by a line to the Authentication-Results header">
+  <img src="docs/findings-light.png" alt="Summary of a fake supplier message: strong signs of spoofing, with the DMARC failure linked by a line to the header that proves it">
 </picture>
 
-## Getting started
+Cachet turns raw email headers into a clear answer: where the message came from, what was verified and what looks wrong. Every finding points to the exact line that proves it, and gives the harmless explanation when there is one.
 
-**Online**: open <https://me02329.github.io/Cachet/>.
+It is a single HTML page. It works offline, needs no account, and your message never leaves your browser.
 
-**Offline**: on that page, click "Download", then double-click `Cachet.html`. It is the same application in a single file, with nothing to install and no connection needed. You can move it, copy it to a USB stick or pass it on.
+## Try it
 
-Then:
+1. Open <https://me02329.github.io/Cachet/>.
+2. Paste the headers, or drop `.eml`, `.msg`, `.emlx` or `.mbox` files. No message at hand? Pick one of the examples.
+3. Read the conclusion, then click a finding to see its proof.
 
-1. Paste the headers or the whole message, or drop an `.eml` or `.msg` file on the page (25 MB at most). "Where to find them" gives the steps for Outlook, Gmail, Thunderbird and Apple Mail.
-2. Read the conclusion, then the findings.
-3. Close the tab: the message goes with it.
+The page explains where to find the headers in Outlook, Gmail, Thunderbird and Apple Mail. Prefer the original file to copy and paste: only a file lets Cachet check that the body was not modified.
 
-No message at hand? "Try an example" offers several.
+## What you get
 
-Prefer the `.eml` file to copy and paste: only the original file lets Cachet check that the body has not been modified.
+### The path, and where trust begins
 
-## What Cachet shows
+What the sender claims is kept apart from what your own servers observed. A button also checks the source IP, the DKIM signature, SPF and DMARC in the DNS.
 
-| View | Content |
-|---|---|
-| Headers | Every field, grouped, in original order or raw, with its explanation and anomalies |
-| Findings | The signs found, from most to least serious |
-| Authentication | SPF, DKIM, DMARC, ARC and Microsoft 365 results, compared with the displayed domain; body integrity |
-| Route | Servers crossed, encryption, delays, and the boundary between what the sender claims and what your server saw |
-| Links and files | Links and the addresses they hide, attachments and their SHA-256 hashes |
-| Indicators | IP addresses, domains, email addresses and links, defanged, to copy or export as CSV |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/route-dark.png">
+  <img src="docs/route-light.png" alt="Diagram of the route of a message, split between what the sender claims and what the recipient observed">
+</picture>
 
-**Among the things it detects**
+### Two messages, face to face
 
-- A misleading sender: a display name containing another address, a DMARC failure.
-- A lookalike domain in the sender, the reply address or a link: a changed letter (`supplier-betta`), a character from another alphabet, a borrowed name (`acme-nord-support`).
-- A misleading link: text announcing another site, or an address encoded in Base64, hexadecimal or ROT13.
-- A risky attachment: program, macro, web page, misleading name.
-- A request for money or access, made under urgency or secrecy.
-- Inconsistent authentication results, dates or routes.
+Put a doubtful message next to a genuine one. What deserves a look is highlighted; what changes with every message stays grey.
 
-**Around the analysis**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/compare-dark.png">
+  <img src="docs/compare-light.png" alt="Headers of two messages lined up, with the differences highlighted">
+</picture>
 
-- Pasting is forgiving: web page, quoted text, table, Gmail or Microsoft Graph JSON, lost indentation. Each adaptation is reported.
-- The report can be copied, printed, or saved as Markdown or JSON.
-- "Compare" puts two messages side by side, "Glossary" explains the fields, and "Learn" introduces authentication with a DMARC simulator.
-- "Analysis settings" lets you declare your mail gateways and the domains whose lookalikes you want to catch.
-- The interface is in English or French, with four themes: light, dark, sepia and high contrast.
+### A course to do it yourself
+
+Six questions to ask any message, how to check a source IP, the signs to spot and when they are perfectly normal. Then five messages to judge.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/learn-dark.png">
+  <img src="docs/learn-light.png" alt="First page of the course, with the six questions">
+</picture>
+
+### And also
+
+- **Detection**: lookalike domains, misleading names and links, diverted replies, forged results, risky attachments, requests made under pressure.
+- **Tabs**: one per message, side by side if you like, in the order you choose.
+- **Indicators**: IP addresses, domains, links and hashes, defanged or not, as CSV, JSON or text.
+- **Formats**: attached emails open in their own tab; PGP and S/MIME content is reported, but its signatures are not verified.
+- **Report**: copy it, print it, or save it as Markdown or JSON.
+- **Interface**: English and French; light, dark, sepia and high contrast themes; from phone to large screen.
+
+## Which version?
+
+|               | Online page          | `Cachet.html`        | `Cachet.exe`                       |
+| ------------- | -------------------- | -------------------- | ---------------------------------- |
+| Install       | Nothing              | Nothing, one file    | Nothing, one file, Windows only    |
+| Works offline | No                   | Yes                  | Yes                                |
+| DNS check     | Cloudflare or Google | Cloudflare or Google | Your own DNS, Cloudflare or Google |
+
+All three show the same page. `Cachet.exe` serves it on your computer only, which helps when the network blocks public DNS services. You can also drop a message file on its icon. It is not signed, so Windows may ask you to confirm the first launch; [releases](https://github.com/me02329/Cachet/releases/latest) list the SHA-256 hashes. To stop it, use "Tools", then "Quit Cachet".
 
 ## Privacy
 
-- The message stays in memory, in the tab. The browser keeps only the theme, the language and the analysis settings.
-- The page sends no data. Its content security policy (CSP) forbids connections and external resources, so a hostile message cannot load anything.
-- Online, GitHub sees the visit to the page, as with any site, but not the message. To avoid that, use the downloaded file.
+- **The message stays in the tab.** Close it and the message is gone. The browser keeps only the theme, the language and the settings.
+- **Nothing is sent until you press "Check in the DNS".** Then only domain names and the public source IP are looked up, never the message. The names are listed above the button; SPF and DMARC records can lead to a few more. The DNS service sees your IP address, and the owner of a domain can see that someone is asking.
+- **Everything else is blocked.** The content security policy of the page allows no other connection and no external resource, so a hostile message cannot load anything.
+
+GitHub sees the visit to the online page, as with any site. The downloaded file avoids that.
 
 ## Limits
 
-- "No notable sign" does not mean "safe". A hacked account, or a domain bought by a fraudster, can pass every authentication check.
-- Cachet reads the SPF, DKIM and DMARC results written by the receiving server. It does not recompute them, as that would require DNS queries.
-- The trust boundary in the route is inferred. Declaring your gateways makes it more accurate.
-- Requests under pressure are found by keywords, in French and English. They are a hint, not proof.
-- Only the headers are read from an `.msg` file.
-- The domain suffix list is built into the file: an old copy may split a recent domain incorrectly.
+- "No notable sign" does not mean "safe". A hacked account, or a domain bought by a fraudster, passes every check.
+- A sign is not proof either. Forwarding, mailing lists and mailing platforms look suspicious for good reasons.
+- Without the DNS check, Cachet reads the results written by the receiving server. With it, Cachet uses the records of today, which may have changed since.
+- The line between claimed and observed is inferred. Declaring your mail gateways in the settings makes it more accurate.
+- Requests made under pressure are found by keywords, in English and French.
+- Only the headers of `.msg` files are read. Files are limited to 25 MB each.
 
-**Browsers.** Tested with Chromium (Chrome, Edge), Firefox and WebKit (Safari's engine), from 320 to 1920 px wide. Browsers older than 2023 may not work. On a phone, prefer the online version: file previews do not always run HTML pages.
+Tested with Chromium (Chrome, Edge), Firefox and WebKit (the engine of Safari). Browsers older than 2023 may not work.
 
 ## Development
 
@@ -97,27 +112,24 @@ npm test                     # unit tests
 npm run build                # writes build/index.html, the complete file
 ```
 
-On Windows, `scripts\build.ps1` builds the file and copies it to `dist\Cachet.html`. The end-to-end tests open that file directly; on other systems, copy `web/build/index.html` there by hand.
+On Windows, `scripts\build.ps1` builds `dist\Cachet.html`. Add `-Exe` to build `dist\Cachet.exe` too, which needs [Rust](https://rustup.rs). On other systems, copy `web/build/index.html` to `dist/Cachet.html`. The end-to-end tests open the files in `dist`:
 
 ```sh
 npx playwright install       # once
 npm run test:e2e
 ```
 
-| Path | Role |
-|---|---|
-| `web/src/lib/core/` | Analysis engine, with no DOM or network access |
-| `web/src/lib/core/fixtures/` | Fictional emails with a known answer, which Cachet's verdict is tested against |
-| `web/src/lib/ui/`, `web/src/routes/` | Interface: SvelteKit 3, Svelte 5, Tailwind 4 |
-| `web/src/lib/i18n.svelte.ts` | Languages; each text is written `L('English', 'Français')` where it is used |
-| `web/src/app.css` | Themes and animations |
-| `web/src/app.html` | Base page, icon and theme selection at startup |
-| `web/e2e/` | End-to-end and accessibility tests |
+| Path                                 | Role                                                         |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `web/src/lib/core/`                  | Analysis engine, with no DOM or network access               |
+| `web/src/lib/ui/`, `web/src/routes/` | Interface: SvelteKit 3, Svelte 5, Tailwind 4                 |
+| `web/e2e/`                           | End-to-end and accessibility tests                           |
+| `app/`                               | Optional Windows program, in Rust, that serves the same page |
 
-In the themes, purple stands for the tool itself (menu, links, connecting line); red, orange, amber, blue and green are reserved for finding levels.
-
-**Publishing.** GitHub Actions checks each pull request in all three engines. Merging into `main` puts the page online. A `v1.2.3` tag creates a [release](../../releases) with `Cachet.html` and its SHA-256 hash.
+Texts are written `L('English', 'Français')` where they are used. The example messages are fictional.
 
 ## License
 
-[MIT](LICENSE). The built file also embeds Svelte, SvelteKit and tldts (MIT), Lucide icons (ISC), the Public Suffix List (MPL 2.0) and the IBM Plex and Barlow Condensed fonts (SIL OFL 1.1).
+[MIT with the Commons Clause](LICENSE). You may use Cachet, at work too, change it, fork it and share it for free. You may not sell it, nor a paid product or service that is essentially Cachet.
+
+The page embeds Svelte, SvelteKit and tldts (MIT), Lucide icons (ISC), the Public Suffix List (MPL 2.0) and the IBM Plex and Barlow Condensed fonts (SIL OFL 1.1), which keep their own licenses.

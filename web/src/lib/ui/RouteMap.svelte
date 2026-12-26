@@ -1,155 +1,197 @@
 <script lang="ts">
 	import { L } from '#lib/i18n.svelte.ts';
+	import { formatDuration } from '#lib/core/date.ts';
 	import type { Route } from '#lib/core/received.ts';
+	import { Inbox, Laptop, Lock, LockOpen, Server, ShieldCheck } from '@lucide/svelte';
+	import { encryptionLabel } from './labels.ts';
+	import { measure } from './measure.ts';
+	import ProofBelow from './ProofBelow.svelte';
+	import { useTab } from './workspace.svelte.ts';
 
+	/**
+	 * Trajet en deux zones : ce que l'émetteur déclare, ce que la réception a constaté.
+	 * Couché s'il y a la place, debout sinon : les noms restent entiers dans les deux cas.
+	 */
 	let { route }: { route: Route } = $props();
+	const tab = useTab();
 	let room = $state(760);
-	const Y = 74;
-	const short = (s: string | null) => {
-		const t = s ?? '?';
-		const half = Math.floor(STEP / 16);
-		return t.length > half * 2 + 1 ? `${t.slice(0, half)}…${t.slice(-half)}` : t;
-	};
-	/** Machines du trajet : l'origine, puis chaque serveur récepteur. */
+	const watchRoom = measure((w) => (room = w));
+
+	/** L'origine, puis chaque serveur récepteur avec la liaison qui y mène. */
 	const nodes = $derived.by(() => {
 		const { hops } = route;
 		const origin = hops[0];
-		const list = hops.map((h) => ({
-			name: h.by,
-			ip: '',
-			trusted: h.trusted,
-			hop: h.n,
-			src: h.header.index
-		}));
-		if (origin && (origin.helo || origin.ip || origin.rdns))
-			list.unshift({
-				name: origin.rdns ?? origin.helo ?? origin.ip,
-				ip: origin.ip ?? '',
-				trusted: false,
-				hop: 0,
-				src: origin.header.index
-			});
-		return list;
+		const known = origin && (origin.helo || origin.ip || origin.rdns);
+		return [
+			...(known
+				? [
+						{
+							n: 0,
+							src: origin.header.index,
+							name: origin.rdns ?? origin.helo ?? origin.ip ?? '?',
+							ip: origin.ip,
+							hop: null,
+							icon: Laptop
+						}
+					]
+				: []),
+			...hops.map((h, i) => ({
+				n: h.n,
+				src: h.header.index,
+				name: h.by ?? L('Unnamed server', 'Serveur non nommé'),
+				ip: null,
+				hop: i || known ? h : null,
+				icon: h.edge ? ShieldCheck : i === hops.length - 1 ? Inbox : Server
+			}))
+		];
 	});
-	const STEP = $derived(Math.min(190, Math.max(132, room / Math.max(1, nodes.length))));
-	const shift = $derived(nodes.length - route.hops.length);
-	const width = $derived(Math.max(1, nodes.length) * STEP);
-	const edgeX = $derived(
-		route.edge ? (route.hops.indexOf(route.edge) + shift) * STEP + STEP / 2 - 38 : null
+	/** Début de la zone constatée. */
+	const cut = $derived(route.edge ? nodes.findIndex((x) => x.n === route.edge!.n) : nodes.length);
+	const zones = $derived(
+		[
+			{ seen: false, list: nodes.slice(0, cut) },
+			{ seen: true, list: nodes.slice(cut) }
+		].filter((z) => z.list.length)
 	);
-	const color = {
-		encrypted: 'var(--good-ink)',
-		cleartext: 'var(--crit-ink)',
-		internal: 'var(--field)',
-		unknown: 'var(--field)'
-	} as const;
-	const label = $derived({
-		encrypted: L('encrypted', 'chiffré'),
-		cleartext: L('cleartext', 'en clair'),
-		internal: L('internal', 'interne'),
-		unknown: L('not stated', 'non précisé')
-	});
+	const flat = $derived(room / Math.max(1, nodes.length) >= 158);
+	const open = $derived(nodes.findIndex((x) => tab.proof?.key === `map${x.n}`));
+	const late = (delay: number | null | undefined) =>
+		delay !== null && delay !== undefined && (delay < -60_000 || delay > 3_600_000);
 </script>
 
-<div bind:clientWidth={room}></div>
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div {@attach watchRoom}></div>
 <div
-	class="w-fit max-w-full overflow-x-auto border border-line bg-raised"
-	tabindex="0"
-	role="region"
-	aria-label={L('Route diagram, horizontal scrolling', 'Schéma du trajet, défilement horizontal')}
+	class={['relative flex border border-line', flat ? '' : 'flex-col']}
+	role="group"
+	aria-label={L(
+		`Route of the message: ${nodes.map((n) => n.name).join(', then ')}`,
+		`Trajet du message : ${nodes.map((n) => n.name).join(', puis ')}`
+	)}
 >
-	<svg
-		viewBox="0 0 {width} 170"
-		{width}
-		height="170"
-		role="img"
-		aria-label={L(
-			`Route of the message: ${nodes.map((n) => n.name ?? 'unknown').join(', then ')}`,
-			`Trajet du message : ${nodes.map((n) => n.name ?? 'inconnu').join(', puis ')}`
-		)}
-		class="mx-auto block"
-	>
-		{#if edgeX !== null}
-			<rect x={edgeX} y="0" width={width - edgeX} height="170" fill="var(--good)" opacity="0.5" />
-			<line
-				x1={edgeX}
-				x2={edgeX}
-				y1="0"
-				y2="96"
-				stroke="var(--good-ink)"
-				stroke-width="1.5"
-				stroke-dasharray="6 4"
-			/>
-			<text x={edgeX + 8} y="18" font-size="11" font-weight="600">
-				{L('Observed on reception', 'Constaté à la réception')}
-			</text>
-			<text x={edgeX - 8} y="18" font-size="11" font-weight="600" text-anchor="end">
-				{L('Claimed by the sender', "Déclaré par l'émetteur")}
-			</text>
-		{/if}
-		{#each nodes as node, i (i)}
-			{const x = $derived(i * STEP + STEP / 2)}
-			{#if i > 0}
-				{const hop = $derived(route.hops[i - shift]!)}
-				<line
-					x1={x - STEP + 21}
-					x2={x - 21}
-					y1={Y}
-					y2={Y}
-					stroke={color[hop.encryption]}
-					stroke-width="2"
-					stroke-dasharray={hop.encryption === 'encrypted' ? undefined : '5 4'}
-				/>
-				<text x={x - STEP / 2} y={Y - 22} font-size="10.5" text-anchor="middle" class="soft">
-					{hop.tls ?? label[hop.encryption]}
-				</text>
-			{/if}
-			<g data-src={node.src}>
-				<!-- Double cercle, comme un cachet : ce serveur-là a constaté. -->
-				{#if node.trusted}<circle cx={x} cy={Y} r="19" fill="none" stroke="var(--good-ink)" />{/if}
-				<circle
-					cx={x}
-					cy={Y}
-					r="15"
-					fill={node.trusted ? 'var(--good)' : 'var(--raised)'}
-					stroke={node.trusted ? 'var(--good-ink)' : 'var(--ink)'}
-					stroke-width="2"
-				/>
-				<text {x} y={Y + 4.5} font-size="12" font-weight="700" text-anchor="middle">
-					{node.hop || '•'}
-				</text>
-				<text {x} y={Y + 38} font-size="11.5" font-weight="600" text-anchor="middle">
-					{short(node.name)}<title>{node.name}</title>
-				</text>
-				<text {x} y={Y + 55} font-size="10.5" text-anchor="middle" class="soft">
-					{node.ip ? short(node.ip) : i === 0 ? L('origin', 'origine') : ''}
-				</text>
-				{#if i > 0 && route.hops[i - shift]?.ip && i > 1}
-					<text {x} y={Y + 55} font-size="10.5" text-anchor="middle" class="soft">
-						{L('from', 'depuis')}
-						{short(route.hops[i - shift]!.ip)}
-					</text>
-				{/if}
-			</g>
-		{/each}
-		{#if nodes.length > 1}
-			<circle
-				class="courier"
-				cx={STEP / 2}
-				cy={Y}
-				r="6"
-				fill="var(--accent)"
-				style:--distance="{(nodes.length - 1) * STEP}px"
-			/>
-		{/if}
-	</svg>
+	{#each zones as z (z.seen)}
+		<div
+			class={['min-w-0', z.seen ? 'bg-good' : 'bg-raised']}
+			style:flex={flat ? `${z.list.length} 1 0` : undefined}
+		>
+			<p
+				class={[
+					'px-3 pt-2.5 text-sm font-semibold',
+					z.seen ? 'text-good-ink' : 'text-muted',
+					z.seen && !flat && zones.length > 1 && 'border-t-2 border-dashed border-good-ink'
+				]}
+			>
+				{z.seen
+					? L('Observed on reception', 'Constaté à la réception')
+					: route.edge
+						? L('Claimed by the sender', "Déclaré par l'émetteur")
+						: L('Not confirmed', 'Non confirmé')}
+			</p>
+			<ol class={flat ? 'flex pt-10 pb-5' : 'px-3 pt-1 pb-3'}>
+				{#each z.list as node (node.n)}
+					{const hop = $derived(node.hop)}
+					{const Icon = $derived(node.icon)}
+					{const line = $derived(
+						hop?.encryption === 'encrypted'
+							? 'border-good-ink border-solid'
+							: hop?.encryption === 'cleartext'
+								? 'border-crit-ink border-dashed'
+								: 'border-field border-dashed'
+					)}
+					<li
+						data-node={node.n}
+						class={['relative min-w-0', flat ? 'flex-1 basis-0 px-2 text-center' : 'pl-14']}
+					>
+						{#if hop}
+							{#if flat}<span class={['absolute top-[21px] right-1/2 w-full border-t-2', line]}
+								></span>{:else}<span
+									class={['absolute top-0 left-[21px] h-[calc(100%-1rem)] border-l-2', line]}
+								></span>{/if}
+							<span
+								class={[
+									'z-10 flex w-max items-center gap-1.5 text-xs',
+									flat
+										? 'absolute -top-7 left-0 max-w-full -translate-x-1/2 flex-col rounded-sm'
+										: 'relative py-2.5'
+								]}
+							>
+								<span
+									class={[
+										'flex items-center gap-1 rounded-full border bg-raised px-2 py-0.5 font-semibold',
+										hop.encryption === 'encrypted'
+											? 'border-good-ink text-good-ink'
+											: hop.encryption === 'cleartext'
+												? 'border-crit-ink text-crit-ink'
+												: 'border-field text-muted'
+									]}
+								>
+									{#if hop.encryption === 'encrypted'}<Lock size={12} />
+									{:else if hop.encryption === 'cleartext'}<LockOpen size={12} />{/if}
+									{hop.tls ?? encryptionLabel(hop.encryption)}
+								</span>
+								{#if hop.delay !== null}<span
+										class={[
+											flat && 'mt-7',
+											late(hop.delay) ? 'font-semibold text-crit-ink' : 'text-muted'
+										]}
+									>
+										{hop.delay < 0 ? '' : '+'}{formatDuration(hop.delay)}
+									</span>{/if}
+							</span>
+						{/if}
+						<span
+							class={[
+								'z-10 grid size-11 place-items-center rounded-full border-2 bg-raised',
+								flat ? 'relative mx-auto' : 'absolute bottom-0 left-0',
+								tab.proof?.key === `map${node.n}`
+									? 'border-accent text-accent ring-4 ring-accent-soft'
+									: z.seen
+										? 'border-good-ink text-good-ink'
+										: 'border-ink text-ink'
+							]}
+						>
+							<Icon size={20} />
+						</span>
+						<span
+							class={['block min-w-0', flat ? 'mt-2' : 'flex min-h-12 flex-col justify-center']}
+						>
+							<span class="block text-xs text-muted">
+								{node.n
+									? node.icon === ShieldCheck
+										? L(`Hop ${node.n}, entry`, `Saut ${node.n}, entrée`)
+										: L(`Hop ${node.n}`, `Saut ${node.n}`)
+									: L('Origin', 'Origine')}
+							</span>
+							<strong class="block text-sm leading-snug break-words">
+								<!-- Coupure possible après un point, pas au milieu d'un mot. -->
+								{#each node.name.split(/(?<=\.)/) as part, k (k)}{part}<wbr />{/each}
+							</strong>
+							{#if node.ip && node.ip !== node.name}<span class="block code text-xs text-muted">
+									{node.ip}
+								</span>{/if}
+						</span>
+						<!-- Toute la case est cliquable, au clavier aussi. -->
+						<button
+							class="no-print absolute inset-0 z-20 rounded-sm"
+							aria-expanded={tab.proof?.key === `map${node.n}`}
+							aria-label={L(
+								`Show the proof for ${node.name}`,
+								`Montrer la preuve pour ${node.name}`
+							)}
+							title={L('Show the proof', 'Montrer la preuve')}
+							onclick={() => tab.toggle({ key: `map${node.n}`, rows: [node.src], mark: '' })}
+						></button>
+					</li>
+				{/each}
+			</ol>
+		</div>
+	{/each}
 </div>
-<p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-	<span>{L('Solid line: encrypted', 'Trait plein : chiffré')}</span><span>
-		{L(
-			'Dashes: internal, cleartext or not stated (see the label)',
-			"Tirets : interne, en clair ou non précisé (voir l'étiquette)"
-		)}
-	</span>
-</p>
+{#if open >= 0}
+	<div class="relative">
+		{#if flat}<span
+				class="no-print absolute -top-0.5 size-3 -translate-x-1/2 rotate-45 bg-accent"
+				style:left="{((open + 0.5) / nodes.length) * 100}%"
+			></span>{/if}
+		<ProofBelow id="map{nodes[open]!.n}" />
+	</div>
+{/if}

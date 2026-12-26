@@ -94,15 +94,28 @@ const cleanHost = (s: string) =>
 
 export function parseReceived(header: Header): Omit<Hop, 'n' | 'delay' | 'trusted' | 'edge'> {
 	const value = header.value.slice(0, 8000);
-	const semi = value.lastIndexOf(';');
+	let semi = value.lastIndexOf(';');
+	let after = semi + 1;
+	if (!parseDate(semi >= 0 ? value.slice(after) : '')) {
+		// Sans point-virgule (SendGrid) : la date suit la dernière tabulation, ou termine la ligne.
+		const tail =
+			/\s((?:[A-Z][a-z]{2},? )?(?:\d{1,2} [A-Z][a-z]{2} \d{4}|\d{4}-\d{2}-\d{2}) \d{1,2}:\d{2}[^;]*)$/.exec(
+				value
+			);
+		if (tail && parseDate(tail[1]!)) {
+			semi = tail.index;
+			after = semi + 1;
+		}
+	}
 	const text = semi >= 0 ? value.slice(0, semi) : value;
-	const map = clauses(tokenize(text));
+	// Sendmail note un dépôt local par « (from compte@localhost) by … ».
+	const map = clauses(tokenize(text.replace(/^\s*[([]\s*from\s+(\S+?)\)/i, 'from $1')));
 	const from = map.get('from') ?? [];
 	const by = map.get('by') ?? [];
 	const withs = map.get('with') ?? [];
 	const words = (l: Item[]) => l.filter((i) => !i.comment).map((i) => i.text);
 
-	let helo = words(from)[0] ?? null;
+	let helo = words(from)[0]?.replace(/^.*@(?=localhost$)/i, '') ?? null;
 	let rdns: string | null = null;
 	let rdnsUnknown = false;
 	let ip: string | null = null;
@@ -167,7 +180,7 @@ export function parseReceived(header: Header): Omit<Hop, 'n' | 'delay' | 'truste
 		tls,
 		cipher,
 		encryption,
-		date: parseDate(semi >= 0 ? value.slice(semi + 1) : '')
+		date: parseDate(semi >= 0 ? value.slice(after) : '')
 	};
 }
 

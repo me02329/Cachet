@@ -47,7 +47,22 @@ export const BRANDS: Brand[] = [
 	b('Revolut', 'revolut.com'),
 	b('OVHcloud', 'ovh.com ovhcloud.com ovh.net', 'ovhcloud|ovh'),
 	b('GitHub', 'github.com githubusercontent.com'),
-	b('Zoom', 'zoom.us zoom.com', 'zoom')
+	b('Zoom', 'zoom.us zoom.com', 'zoom'),
+	b('Doctolib', 'doctolib.fr doctolib.de doctolib.it doctolib.com'),
+	b('Vinted', 'vinted.com vinted.fr vinted.de vinted.es vinted.it'),
+	b('Leboncoin', 'leboncoin.fr'),
+	b('MetaMask', 'metamask.io consensys.net consensys.io', 'metamask'),
+	b('Trust Wallet', 'trustwallet.com', 'trust wallet|trustwallet'),
+	b('Ledger', 'ledger.com ledger.fr'),
+	b('Binance', 'binance.com binance.fr'),
+	b('Coinbase', 'coinbase.com'),
+	b(
+		'Santander',
+		'santander.com santander.com.br santander.es santander.co.uk santander.pt santander.de'
+	),
+	b('Bradesco', 'bradesco.com.br'),
+	b('Itaú', 'itau.com.br itau.com itau-unibanco.com.br', 'itau'),
+	b('Correios', 'correios.com.br')
 ];
 
 export const FREEMAIL = new Set(

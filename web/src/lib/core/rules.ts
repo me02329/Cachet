@@ -75,8 +75,12 @@ interface Resemblance {
 	kind: 'same' | 'near' | 'contains';
 }
 /** Premier domaine de `targets` que `org` imite. */
+/** Hébergements où chacun publie une page sous un sous-domaine, ou un chemin, de la marque. */
+const HOSTING =
+	/(^|\.)(storage\.googleapis\.com|(web|r2|pages|workers)\.(app|dev)|firebaseapp\.com|run\.app|cloudfunctions\.net|(s3|s3-website)[\w.-]*\.amazonaws\.com|compute(-\d)?\.amazonaws\.com|blob\.core\.windows\.net|web\.core\.windows\.net|azurewebsites\.net|github\.io|netlify\.app|vercel\.app|glitch\.me|weebly\.com|wixsite\.com|sites\.google\.com|blogspot\.com|trycloudflare\.com|ngrok(-free)?\.(io|app|dev)|ipfs\.io|plesk\.page|000webhostapp\.com)$/;
+
 function resembles(org: string, targets: Map<string, string>): Resemblance | null {
-	if (!org || targets.has(org)) return null;
+	if (!org || targets.has(org) || FREEMAIL.has(org)) return null;
 	const uni = toUnicode(org);
 	const label = orgLabel(uni) || uni;
 	for (const [target, who] of targets) {
@@ -180,6 +184,36 @@ export function runRules(a: Base, watched: string[], now: number): Finding[] {
 		);
 
 	if (from) {
+		const domain = a.fromDomain;
+		const disguised = domain.normalize('NFKC') !== domain;
+		// Sans point ou avec des signes interdits, le domaine n'existe pas sur internet. Une machine
+		// interne peut écrire ainsi : seul un message venu de l'extérieur est suspect.
+		if (disguised || !/^(?:[\p{L}\p{N}_-]+\.)+(?:\p{L}{2,}|xn--[a-z0-9-]+)$/u.test(domain))
+			add(
+				'from-domain',
+				disguised || route.edge ? 'high' : 'low',
+				'Spoofing',
+				disguised
+					? L(
+							'Sender domain written with fake letters',
+							'Domaine expéditeur écrit en fausses lettres'
+						)
+					: L('Sender domain that cannot exist', 'Domaine expéditeur qui ne peut pas exister'),
+				disguised
+					? L(
+							`“${domain}” imitates “${domain.normalize('NFKC')}” with look-alike characters, to get past the filters.`,
+							`« ${domain} » imite « ${domain.normalize('NFKC')} » avec des caractères ressemblants, pour passer les filtres.`
+						)
+					: L(
+							`“${domain || from.address}” is not a valid internet domain: no reply could ever reach it.`,
+							`« ${domain || from.address} » n'est pas un domaine internet valide : aucune réponse ne pourrait y arriver.`
+						),
+				L(
+					'Message from an internal machine or printer.',
+					"Message d'une machine ou d'une imprimante interne."
+				),
+				ev(fromH)
+			);
 		const inName = /[\w.+-]+@([\w-]+(?:\.[\w-]+)+)/.exec(from.name.slice(0, 1000));
 		if (inName && orgDomain(inName[1]) !== fromOrg)
 			add(
@@ -215,7 +249,12 @@ export function runRules(a: Base, watched: string[], now: number): Finding[] {
 		)
 			add(
 				'name-brand',
-				FREEMAIL.has(fromOrg) || !alignedPass ? 'high' : 'medium',
+				// « Untel via GitHub » sur une liste de diffusion : usage courant.
+				a.isList && /\bvia\b/.test(name)
+					? 'low'
+					: FREEMAIL.has(fromOrg) || !alignedPass
+						? 'high'
+						: 'medium',
 				'Spoofing',
 				L(
 					`The display name suggests ${brand.name}, the domain does not`,
@@ -1357,6 +1396,30 @@ export function runRules(a: Base, watched: string[], now: number): Finding[] {
 			'',
 			c.links.filter((l) => /^(javascript|data|vbscript):/i.test(l.href))
 		);
+		group(
+			'link-hosting',
+			'medium',
+			L('Link to a page anyone can create', "Lien vers une page que n'importe qui peut créer"),
+			L(
+				'The page sits on a public hosting service. The well-known name in the address is that of the host, not of the author.',
+				"La page est posée sur un hébergement public. Le nom connu dans l'adresse est celui de l'hébergeur, pas de l'auteur."
+			),
+			L('Small site, test page or shared file.', 'Petit site, page de test ou fichier partagé.'),
+			c.links.filter((l) => HOSTING.test(l.host) && orgDomain(l.host) !== fromOrg)
+		);
+		const locked = c.protection.filter((p) => p.what === 'encrypted');
+		if (locked.length)
+			add(
+				'encrypted',
+				'info',
+				'Content',
+				L(`Encrypted content (${locked[0]!.format})`, `Contenu chiffré (${locked[0]!.format})`),
+				L(
+					'Its links and attachments cannot be examined here. Only the headers were read.',
+					'Ses liens et ses pièces jointes ne peuvent pas être examinés ici. Seuls les en-têtes ont été lus.'
+				),
+				L('Confidential exchange.', 'Échange confidentiel.')
+			);
 		if (c.forms)
 			add(
 				'form',

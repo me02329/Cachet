@@ -30,8 +30,24 @@ const ZONES: Record<string, number> = {
 const RE =
 	/(?:([a-z]{3})[a-z]*\s*,?\s*)?(\d{1,2})[\s-]+([a-z]{3})[a-z]*[\s-]+(\d{2,4})\s+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([+-]\d{4}|[a-z]{1,4}\b)?/i;
 
-export function parseDate(text: string): MailDate | null {
-	const m = RE.exec(text.slice(0, 300));
+/** « 2026-04-07 12:16:06.066 +0000 UTC » (serveurs récents) et « Wed Aug 28 10:45:49 2002 +0100 ». */
+const ISO =
+	/\b(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}:\d{2}(?::\d{2})?)(?:[.,]\d+)?\s*([+-]\d{2}):?(\d{2})?|\b(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}:\d{2}(?::\d{2})?)(?:[.,]\d+)?\s*(Z\b|UTC\b)?/;
+const CTIME =
+	/\b([a-z]{3})\s+([a-z]{3})\s+(\d{1,2})\s+(\d{1,2}:\d{2}:\d{2})\s+(\d{4})(?:\s+([+-]\d{4}|[a-z]{1,4}\b))?/i;
+function usual(text: string): string {
+	const c = CTIME.exec(text);
+	if (c) return `${c[1]}, ${c[3]} ${c[2]} ${c[5]} ${c[4]} ${c[6] ?? ''}`;
+	const i = ISO.exec(text);
+	if (!i) return text;
+	const [y, m, d, t] = i[1] ? [i[1], i[2], i[3], i[4]] : [i[7], i[8], i[9], i[10]];
+	const zone = i[1] ? `${i[5]}${i[6] ?? '00'}` : i[11] ? 'UTC' : '';
+	return `${d} ${MONTHS[Number(m) - 1] ?? '?'} ${y} ${t} ${zone}`;
+}
+
+export function parseDate(source: string): MailDate | null {
+	const text = source.slice(0, 300);
+	const m = RE.exec(text) ?? RE.exec(usual(text));
 	if (!m) return null;
 	const month = MONTHS.indexOf(m[3]!.toLowerCase());
 	if (month < 0) return null;

@@ -17,6 +17,13 @@ export const SEVERITY_FILL: Record<Severity, string> = {
 	low: 'bg-low',
 	info: 'bg-info'
 };
+export const SEVERITY_DOT: Record<Severity, string> = {
+	critical: 'bg-crit-ink',
+	high: 'bg-high-ink',
+	medium: 'bg-mid-ink',
+	low: 'bg-low-ink',
+	info: 'bg-info-ink'
+};
 export const TOKEN_CLASS: Record<TokenKind, string> = {
 	text: '',
 	key: 'text-muted',

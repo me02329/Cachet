@@ -11,8 +11,8 @@ export default defineConfig({
 	use: { trace: 'retain-on-failure' },
 	projects: [
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-		{ name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+		{ name: 'firefox', testIgnore: '**/windows.e2e.ts', use: { ...devices['Desktop Firefox'] } },
 		// Moteur de Safari.
-		{ name: 'webkit', use: { ...devices['Desktop Safari'] } }
+		{ name: 'webkit', testIgnore: '**/windows.e2e.ts', use: { ...devices['Desktop Safari'] } }
 	]
 });
